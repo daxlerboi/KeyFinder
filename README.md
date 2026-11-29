@@ -47,6 +47,8 @@ The application is designed to keep the core audio workflow on your device. It d
 - **Tempo estimation:** get an estimated BPM, useful as a starting point for beatmatching.
 - **Waveform and playback:** view the track waveform and play or seek through the selected audio.
 - **Chroma visualization:** inspect the relative distribution of the 12 pitch classes.
+- **Frequency spectrum:** inspect an averaged logarithmic frequency-spectrum snapshot from low to high frequencies.
+- **Audio level meters:** view sample peak, RMS and crest factor in dBFS for a quick technical reference (not LUFS).
 - **File information:** review audio duration and available file/analysis details.
 
 ### Producer tools
@@ -62,6 +64,7 @@ These tools appear after a successful track analysis.
 | Tempo reference calculator | Lets you edit a BPM reference and view half-time, original-time and double-time values. |
 | Pitch transposition calculator | Calculates a semitone/cents shift and playback-rate ratio from the detected key to a selected target key. |
 | Light and dark themes | Switches between light and dark appearance; the preference is remembered in this browser. |
+| Spectrum and level panel | Shows an averaged relative spectrum plus sample peak, RMS and crest-factor measurements. |
 
 ### Privacy by design
 
@@ -85,7 +88,7 @@ For a two-track comparison, upload the first track on the main screen and use **
 
 ## How the analysis works
 
-The application uses browser audio-processing capabilities to derive frequency-domain information and a 12-note chroma profile. The estimated chroma distribution is compared with major and minor key profiles using a **Krumhansl–Schmuckler-style key-estimation approach**.
+The application uses browser audio-processing capabilities to derive frequency-domain information, an averaged logarithmic spectrum and a 12-note chroma profile. The estimated chroma distribution is compared with major and minor key profiles using a **Krumhansl–Schmuckler-style key-estimation approach**.
 
 The result is an estimate, not a definitive transcription. Real tracks can contain key changes, modal harmony, ambiguous tonal centers, layered samples and percussion that complicate automatic detection.
 
@@ -161,6 +164,7 @@ src/
     KeyHero.jsx          # Main key and tempo result
     WaveformBar.jsx      # Waveform and playback controls
     ChromaVisualizer.jsx # 12-note chroma display
+    SpectrumAnalyzer.jsx # Averaged spectrum and sample-level meters
     CamelotCard.jsx      # Camelot key information
     FileSpecs.jsx        # Audio/file details
     ToolkitPanel.jsx     # Producer tools and local library
@@ -182,6 +186,7 @@ Please treat the outputs as production aids rather than ground truth.
 - Batch processing is sequential and limited to 20 selected files per run.
 - The local library is browser-specific. Clearing site data or using another browser/device can remove or hide saved entries unless you export them first.
 - The confidence value is an internal estimate, not a calibrated probability that the detected key is correct.
+- The spectrum is averaged across sampled frames and normalized for visual comparison; it is not a live analyzer or calibrated measurement. Peak/RMS values are sample-based dBFS, not integrated LUFS.
 
 ## Roadmap
 
@@ -189,7 +194,7 @@ Potential next stages (not implemented features):
 
 - Improved tempo detection, beat/downbeat grid and manual beat adjustment.
 - Playback upgrades: loop points, playback-rate control, A/B sections and more precise seeking.
-- Frequency-spectrum analyzer and key-over-time view.
+- Key-over-time view and more detailed spectral analysis (the current spectrum panel is a compact averaged snapshot).
 - Chord recognition and chord-progression estimates.
 - Track metadata editing, sorting/filtering and CSV export.
 - Arrangement/section estimation.
