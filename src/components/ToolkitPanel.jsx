@@ -1,17 +1,13 @@
 import { useMemo, useRef, useState } from "react";
 import { analyzeAudioFile, NOTE_NAMES } from "@/lib/audioAnalysis";
-import { AudioLines, BookmarkPlus, Download, GitCompareArrows, Library, Loader2, Music2, Plus, RotateCcw, Search, Upload } from "lucide-react";
+import { AudioLines, BookmarkPlus, Check, Download, FileJson, GitCompareArrows, Library, Loader2, Music2, Plus, RotateCcw, Search, Trash2, Upload, Sun, Moon, Settings2, ShieldCheck } from "lucide-react";
 
 const STORAGE_KEY = "keyfinder-library-v1";
 const CAMELOT = {
   major: {0:8,7:9,2:10,9:11,4:12,11:1,6:2,1:3,8:4,3:5,10:6,5:7},
   minor: {9:8,4:9,11:10,6:11,1:12,8:1,3:2,10:3,5:4,0:5,7:6,2:7}
 };
-const keyFor = (tonic, mode) => {
-  const map = CAMELOT[mode];
-  const code = `${map[tonic]}${mode === "major" ? "B" : "A"}`;
-  return { code, name: `${NOTE_NAMES[tonic]} ${mode === "major" ? "Major" : "Minor"}` };
-};
+const fmt = (n) => Number.isFinite(n) ? n.toFixed(1) : "—";
 const parseCode = (code) => ({ number: Number.parseInt(code, 10), letter: code.slice(-1) });
 const compatible = (a, b) => {
   if (!a || !b) return false;
@@ -20,157 +16,233 @@ const compatible = (a, b) => {
   return (x.letter === y.letter && (distance === 0 || distance === 1 || distance === 11)) ||
     (x.number === y.number && x.letter !== y.letter);
 };
-const fmt = (n) => Number.isFinite(n) ? n.toFixed(1) : "—";
-
+function keyForCode(code) {
+  const parsed = parseCode(code);
+  const mode = parsed.letter === "B" ? "major" : "minor";
+  const map = CAMELOT[mode];
+  const tonic = Number(Object.keys(map).find((note) => map[note] === parsed.number));
+  return NOTE_NAMES[tonic] + (mode === "major" ? " Major" : " Minor");
+}
 function Panel({ title, icon: Icon, children, className = "" }) {
-  return <section className={`group rounded-xl border border-border/80 bg-card/70 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lg hover:shadow-black/5 ${className}`}>
+  return <section className={"group rounded-xl border border-border/80 bg-card/70 p-5 shadow-sm transition-all duration-200 hover:border-primary/25 hover:shadow-lg hover:shadow-black/5 " + className}>
     <div className="mb-4 flex items-center gap-2"><Icon className="h-4 w-4 text-primary" /><h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</h3></div>
     {children}
   </section>;
 }
-
-export function ToolkitPanel({ analysis, file }) {
-  const [library, setLibrary] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
-  });
+function downloadBlob(content, type, filename) {
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function readLibrary() {
+  if (typeof window === "undefined") return [];
+  try {
+    const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(value) ? value.filter((row) => row && typeof row.name === "string") : [];
+  } catch { return []; }
+}
+export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = () => {} }) {
+  const [library, setLibrary] = useState(readLibrary);
   const [query, setQuery] = useState("");
   const [second, setSecond] = useState(null);
   const [secondStatus, setSecondStatus] = useState("idle");
   const [batch, setBatch] = useState([]);
   const [batchBusy, setBatchBusy] = useState(false);
-  const [manualBpm, setManualBpm] = useState(String(analysis.bpm || ""));
-  const [targetKey, setTargetKey] = useState(analysis.keyName);
+  const [manualBpm, setManualBpm] = useState("");
+  const [targetKey, setTargetKey] = useState("C Major");
   const [batchProgress, setBatchProgress] = useState("");
   const [selectedWheel, setSelectedWheel] = useState(null);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [libraryNotice, setLibraryNotice] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(true);
+  const [showImport, setShowImport] = useState(false);
   const inputRef = useRef(null);
   const secondRef = useRef(null);
+  const importRef = useRef(null);
 
-  const wheelItems = useMemo(() => Array.from({length:24}, (_, i) => {
-    const number = i < 12 ? i + 1 : i - 11;
-    const letter = i < 12 ? "A" : "B";
-    const current = analysis.camelot.code === `${number}${letter}`;
-    const neighbors = [analysis.camelot.number, analysis.camelot.number === 12 ? 1 : analysis.camelot.number + 1, analysis.camelot.number === 1 ? 12 : analysis.camelot.number - 1];
-    const compatibleSlot = letter === analysis.camelot.letter || number === analysis.camelot.number;
-    return {number, letter, current, compatible: compatibleSlot && neighbors.includes(number)};
-  }), [analysis]);
+  const wheelItems = useMemo(() => {
+    if (!analysis) return [];
+    return Array.from({length:24}, (_, i) => {
+      const number = i < 12 ? i + 1 : i - 11;
+      const letter = i < 12 ? "A" : "B";
+      const neighbors = [analysis.camelot.number, analysis.camelot.number === 12 ? 1 : analysis.camelot.number + 1, analysis.camelot.number === 1 ? 12 : analysis.camelot.number - 1];
+      const compatibleSlot = letter === analysis.camelot.letter || number === analysis.camelot.number;
+      return {number, letter, current: analysis.camelot.code === (number + letter), compatible: compatibleSlot && neighbors.includes(number)};
+    });
+  }, [analysis]);
 
+  function persistLibrary(next) {
+    setLibrary(next);
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
+    catch { setLibraryNotice("Could not save: browser storage may be full or unavailable."); }
+  }
   function saveCurrent() {
-    const entry = { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, name: file?.name || "Untitled track", key: analysis.keyName, camelot: analysis.camelot.code, bpm: analysis.bpm, duration: analysis.duration, savedAt: new Date().toISOString() };
-    const next = [entry, ...library.filter(x => x.name !== entry.name)].slice(0, 200);
-    setLibrary(next); localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    setSavedNotice(true); window.setTimeout(() => setSavedNotice(false), 1800);
+    if (!analysis) return;
+    const entry = { id: String(Date.now()) + "-" + Math.random().toString(16).slice(2), name: file?.name || "Untitled track", key: analysis.keyName, camelot: analysis.camelot.code, bpm: analysis.bpm, confidence: analysis.confidence, duration: analysis.duration, savedAt: new Date().toISOString() };
+    persistLibrary([entry, ...library.filter((x) => x.name !== entry.name)].slice(0, 200));
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 1800);
   }
   function removeTrack(id) {
-    const next = library.filter(x => x.id !== id); setLibrary(next); localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    if (confirmDelete && !window.confirm("Remove this track from your KeyFinder library?")) return;
+    persistLibrary(library.filter((x) => x.id !== id));
+  }
+  function clearLibrary() {
+    if (!library.length) return;
+    if (!window.confirm("Permanently clear all saved track metadata from this browser?")) return;
+    persistLibrary([]);
+    setLibraryNotice("Library cleared.");
   }
   function exportLibrary() {
-    const blob = new Blob([JSON.stringify(library, null, 2)], {type:"application/json"});
-    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href=url; a.download="keyfinder-library.json"; a.click(); URL.revokeObjectURL(url);
+    if (!library.length) return;
+    downloadBlob(JSON.stringify(library, null, 2), "application/json", "keyfinder-library.json");
+    setLibraryNotice("Library exported as JSON.");
+  }
+  function importLibrary(selected) {
+    if (!selected) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "[]"));
+        if (!Array.isArray(parsed)) throw new Error("Expected a JSON array.");
+        const valid = parsed.filter((row) => row && typeof row.name === "string" && typeof row.key === "string" && typeof row.camelot === "string");
+        if (!valid.length && parsed.length) throw new Error("No valid KeyFinder tracks were found.");
+        const merged = [...valid.map((row) => ({...row, id: row.id || String(Date.now()) + "-" + Math.random().toString(16).slice(2)})), ...library];
+        const unique = Array.from(new Map(merged.map((row) => [row.name.toLowerCase(), row])).values()).slice(0, 200);
+        persistLibrary(unique);
+        setLibraryNotice("Imported " + valid.length + " track(s).");
+      } catch (error) { setLibraryNotice("Import failed: " + error.message); }
+    };
+    reader.onerror = () => setLibraryNotice("Could not read that file.");
+    reader.readAsText(selected);
   }
   async function analyzeSecond(selected) {
     if (!selected) return;
     setSecondStatus("loading"); setSecond(null);
-    try { const result = await analyzeAudioFile(selected); setSecond({name:selected.name, result}); setSecondStatus("ready"); }
-    catch (e) { setSecondStatus("error"); setSecond({name:selected.name, error:e.message}); }
+    try {
+      const result = await analyzeAudioFile(selected);
+      setSecond({name:selected.name, result}); setSecondStatus("ready");
+    } catch (error) {
+      setSecondStatus("error"); setSecond({name:selected.name, error:error.message});
+    }
   }
   async function analyzeBatch(files) {
-    const selected = Array.from(files || []).filter(f => f.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(f.name)).slice(0,20);
-    if (!selected.length) return;
+    const selected = Array.from(files || []).filter((f) => f.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(f.name)).slice(0,20);
+    if (!selected.length) { setLibraryNotice("Choose at least one supported audio file."); return; }
     setBatchBusy(true); setBatch([]); const rows = [];
     for (let i=0;i<selected.length;i++) {
-      setBatchProgress(`Analyzing ${i+1} of ${selected.length}: ${selected[i].name}`);
+      setBatchProgress("Analyzing " + (i+1) + " of " + selected.length + ": " + selected[i].name);
       try {
         const result = await analyzeAudioFile(selected[i]);
         rows.push({name:selected[i].name, key:result.keyName, camelot:result.camelot.code, bpm:result.bpm, confidence:result.confidence, duration:result.duration});
-      } catch (e) { rows.push({name:selected[i].name, error:e.message}); }
+      } catch (error) { rows.push({name:selected[i].name, error:error.message}); }
       setBatch([...rows]);
     }
     setBatchBusy(false); setBatchProgress("");
   }
   function exportBatch() {
-    const blob = new Blob([JSON.stringify(batch, null, 2)], {type:"application/json"});
-    const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="keyfinder-batch-analysis.json"; a.click(); URL.revokeObjectURL(url);
+    if (!batch.length) return;
+    downloadBlob(JSON.stringify(batch, null, 2), "application/json", "keyfinder-batch-analysis.json");
   }
-  const filteredLibrary = library.filter(x => `${x.name} ${x.key} ${x.camelot} ${x.bpm}`.toLowerCase().includes(query.toLowerCase()));
-  const bpm = Number(manualBpm);
+  function exportBatchCsv() {
+    if (!batch.length) return;
+    const columns = ["name","key","camelot","bpm","confidence","duration","error"];
+    const quote = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const csv = [columns.join(","), ...batch.map((row) => columns.map((column) => quote(row[column])).join(","))].join("\n");
+    downloadBlob(csv, "text/csv;charset=utf-8", "keyfinder-batch-analysis.csv");
+  }
+  const filteredLibrary = library.filter((x) => [x.name,x.key,x.camelot,x.bpm].join(" ").toLowerCase().includes(query.toLowerCase()));
+  const bpm = Number(manualBpm || (analysis?.bpm ?? ""));
   const target = targetKey.match(/^([A-G]#?) (Major|Minor)$/);
   const targetTonic = target ? NOTE_NAMES.indexOf(target[1]) : -1;
-  const semitones = targetTonic < 0 ? null : ((targetTonic - analysis.tonic + 18) % 12) - 6;
+  const semitones = !analysis || targetTonic < 0 ? null : ((targetTonic - analysis.tonic + 18) % 12) - 6;
   const pitch = semitones === null ? null : Math.pow(2, semitones / 12);
 
-  return <div className="mt-6 space-y-6">
+  return <div className="mt-8 space-y-8">
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs uppercase tracking-[0.2em] text-primary">Producer tools</p><h2 className="mt-1 font-display text-2xl font-semibold">Mix, compare & organize</h2></div>
-      <button onClick={saveCurrent} className="inline-flex items-center gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-all hover:-translate-y-0.5 hover:bg-primary/15 hover:shadow-md hover:shadow-primary/10"><BookmarkPlus className="h-4 w-4"/>{savedNotice?"Saved to library":"Save to library"}</button>
+      <div><p className="text-xs uppercase tracking-[0.2em] text-primary">Producer workspace</p><h2 className="mt-1 font-display text-2xl font-semibold">Tools & collection</h2><p className="mt-1 text-sm text-muted-foreground">Each section works independently where possible. Your files stay on this device.</p></div>
+      <button type="button" onClick={saveCurrent} disabled={!analysis} className="inline-flex items-center gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-all hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-40"><BookmarkPlus className="h-4 w-4"/>{savedNotice ? "Saved to library" : "Save current track"}</button>
     </div>
 
     <section id="dj-tools" className="scroll-mt-28 space-y-4">
-      <div className="flex items-center justify-between border-b border-border pb-3">
-        <div><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Mixing workspace</p><h2 className="mt-1 font-display text-xl font-semibold">DJ tools</h2></div>
-        <span className="hidden text-xs text-muted-foreground sm:block">Harmonic mixing · tempo · pitch</span>
-      </div>
+      <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Mixing workspace</p><h2 className="mt-1 font-display text-xl font-semibold">DJ tools</h2></div>
+      {!analysis ? <Panel title="Track analysis required" icon={Music2}><p className="text-sm text-muted-foreground">Analyze a track in the Analyzer first. The Camelot wheel, harmonic comparison and pitch-shift calculator use that track as their reference.</p><button type="button" onClick={() => document.getElementById("analyzer")?.scrollIntoView({behavior:"smooth",block:"start"})} className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Go to analyzer</button></Panel> :
       <div className="grid gap-6 lg:grid-cols-2">
-      <Panel title="Interactive Camelot wheel" icon={Music2}>
-        <p className="mb-3 text-xs text-muted-foreground">Current key is highlighted. Adjacent numbers and the relative key are harmonic-mix options.</p>
-        <div className="mx-auto grid max-w-[390px] grid-cols-6 gap-2">
-          {wheelItems.map((item, i) => <button type="button" key={i} aria-pressed={selectedWheel?.code===`${item.number}${item.letter}`} onClick={()=>setSelectedWheel({code:`${item.number}${item.letter}`,name:keyFor(NOTE_NAMES.findIndex((_,idx)=>keyFor(idx,item.letter==="B"?"major":"minor").code===`${item.number}${item.letter}`),item.letter==="B"?"major":"minor").name,compatible:item.compatible})} title={`${item.number}${item.letter}${item.current ? " · detected key" : item.compatible ? " · compatible" : ""}`} className={`flex aspect-square flex-col items-center justify-center rounded-lg border text-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${item.current ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20" : selectedWheel?.code===`${item.number}${item.letter}` ? "border-accent bg-accent/15 text-accent shadow-md" : item.compatible ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20" : "border-border bg-background/60 text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}><span className="font-display text-lg font-bold">{item.number}</span><span className="text-[10px]">{item.letter}</span></button>)}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted-foreground"><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-primary"/> Detected</span><span><i className="mr-1 inline-block h-2 w-2 rounded-full border border-primary"/> Compatible</span><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-accent"/> Selected</span></div>
-        <div className="mt-4 flex items-center justify-between rounded-lg border border-border/70 bg-background/60 px-3 py-2.5"><div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Selected Camelot slot</p><p className="mt-0.5 text-sm font-semibold">{selectedWheel ? `${selectedWheel.code} · ${selectedWheel.name}` : `${analysis.camelot.code} · ${analysis.keyName}`}</p></div><span className="text-[10px] text-muted-foreground">{selectedWheel ? (selectedWheel.compatible?"Harmonic match":"Explore this key") : "Detected key"}</span></div>
-      </Panel>
+        <Panel title="Interactive Camelot wheel" icon={Music2}>
+          <p className="mb-3 text-xs text-muted-foreground">Select any slot to see its musical key and harmonic relationship to the detected track.</p>
+          <div className="mx-auto grid max-w-[390px] grid-cols-6 gap-2">
+            {wheelItems.map((item) => <button type="button" key={item.number + item.letter} aria-pressed={selectedWheel === item.number + item.letter} onClick={() => setSelectedWheel(item.number + item.letter)} title={item.number + item.letter + (item.current ? " · detected key" : item.compatible ? " · compatible" : "")} className={"flex aspect-square flex-col items-center justify-center rounded-lg border text-sm transition-all hover:-translate-y-0.5 hover:shadow-md " + (item.current ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20" : selectedWheel === item.number + item.letter ? "border-accent bg-accent/15 text-accent" : item.compatible ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20" : "border-border bg-background/60 text-muted-foreground hover:border-primary/40 hover:text-foreground")}><span className="font-display text-lg font-bold">{item.number}</span><span className="text-[10px]">{item.letter}</span></button>)}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted-foreground"><span>● Detected</span><span>◌ Compatible</span><span>◆ Selected</span></div>
+          <div className="mt-4 flex items-center justify-between rounded-lg border border-border/70 bg-background/60 px-3 py-2.5"><div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Selected Camelot slot</p><p className="mt-0.5 text-sm font-semibold">{selectedWheel ? selectedWheel + " · " + keyForCode(selectedWheel) : analysis.camelot.code + " · " + analysis.keyName}</p></div><span className="text-[10px] text-muted-foreground">{selectedWheel ? (compatible(analysis.camelot.code, selectedWheel) ? "Harmonic match" : "Explore this key") : "Detected key"}</span></div>
+          <button type="button" onClick={() => setSelectedWheel(null)} disabled={!selectedWheel} className="mt-3 text-xs text-primary hover:underline disabled:opacity-40">Reset wheel selection</button>
+        </Panel>
 
-      <Panel title="Harmonic compatibility" icon={GitCompareArrows}>
-        <p className="mb-3 text-sm text-muted-foreground">Choose a second track to compare key and tempo.</p>
-        <input ref={secondRef} type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" className="hidden" onChange={e=>{analyzeSecond(e.target.files?.[0]);e.target.value="";}}/>
-        <button onClick={()=>secondRef.current?.click()} disabled={secondStatus==="loading"} className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-background/60 px-3 py-4 text-sm hover:border-primary/60 disabled:opacity-50">{secondStatus==="loading"?<Loader2 className="h-4 w-4 animate-spin"/>:<Upload className="h-4 w-4"/>}{secondStatus==="loading"?"Analyzing second track…":"Upload second track"}</button>
-        {second?.error && <p className="mt-3 text-sm text-destructive">{second.error}</p>}
-        {second?.result && <div className="mt-4 rounded-lg border border-border bg-background/50 p-4">
-          <p className="truncate text-sm font-medium">{second.name}</p>
-          <div className="mt-3 grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Key / Camelot</p><p className="mt-1 font-display text-xl font-semibold">{second.result.keyName}</p><p className="text-sm text-primary">{second.result.camelot.code}</p></div><div><p className="text-xs text-muted-foreground">Tempo</p><p className="mt-1 font-display text-xl font-semibold">{second.result.bpm || "—"} BPM</p></div></div>
-          <div className="mt-3 border-t border-border pt-3"><p className="text-sm font-medium">{compatible(analysis.camelot.code, second.result.camelot.code) ? "Harmonically compatible" : "Not a direct Camelot match"}</p><p className="mt-1 text-xs text-muted-foreground">Tempo difference: {analysis.bpm && second.result.bpm ? `${Math.abs(analysis.bpm-second.result.bpm)} BPM` : "Unavailable"} · Try half/double-time matching when appropriate.</p></div>
-        </div>}
-      </Panel>
+        <Panel title="Harmonic compatibility" icon={GitCompareArrows}>
+          <p className="mb-3 text-sm text-muted-foreground">Choose a second track to compare key and tempo.</p>
+          <input ref={secondRef} type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" className="hidden" onChange={(e) => {analyzeSecond(e.target.files?.[0]);e.target.value="";}}/>
+          <button type="button" onClick={() => secondRef.current?.click()} disabled={secondStatus === "loading"} className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-background/60 px-3 py-4 text-sm hover:border-primary/60 disabled:opacity-50">{secondStatus === "loading" ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}{secondStatus === "loading" ? "Analyzing second track…" : "Upload second track"}</button>
+          {second?.error && <p role="alert" className="mt-3 text-sm text-destructive">{second.error}</p>}
+          {second?.result && <div className="mt-4 rounded-lg border border-border bg-background/50 p-4"><p className="truncate text-sm font-medium">{second.name}</p><div className="mt-3 grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Key / Camelot</p><p className="mt-1 font-display text-xl font-semibold">{second.result.keyName}</p><p className="text-sm text-primary">{second.result.camelot.code}</p></div><div><p className="text-xs text-muted-foreground">Tempo</p><p className="mt-1 font-display text-xl font-semibold">{second.result.bpm || "—"} BPM</p></div></div><div className="mt-3 border-t border-border pt-3"><p className="text-sm font-medium">{compatible(analysis.camelot.code, second.result.camelot.code) ? "Harmonically compatible" : "Not a direct Camelot match"}</p><p className="mt-1 text-xs text-muted-foreground">Tempo difference: {analysis.bpm && second.result.bpm ? fmt(Math.abs(analysis.bpm-second.result.bpm)) + " BPM" : "Unavailable"} · Half/double tempo: {analysis.bpm && second.result.bpm ? (Math.min(Math.abs(analysis.bpm-second.result.bpm),Math.abs(analysis.bpm*2-second.result.bpm),Math.abs(analysis.bpm-second.result.bpm*2))).toFixed(1) + " BPM closest difference" : "Unavailable"}</p><button type="button" onClick={() => {setSecond(null);setSecondStatus("idle");}} className="mt-3 text-xs text-primary hover:underline">Remove comparison</button></div></div>}
+        </Panel>
 
-      <Panel title="Tempo & pitch shift calculator" icon={RotateCcw}>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-xs text-muted-foreground">Editable BPM reference<input type="number" min="1" max="400" step="0.1" value={manualBpm} onChange={e=>setManualBpm(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground"/></label>
-          <div className="text-xs text-muted-foreground">Tempo interpretations<div className="mt-1 grid grid-cols-3 gap-1">{[0.5,1,2].map(f=><div key={f} className="rounded-md border border-border bg-background p-2 text-center"><b className="block text-sm text-foreground">{bpm>0?fmt(bpm*f):"—"}</b><span>{f===.5?"Half":f===2?"Double":"Original"}</span></div>)}</div></div>
-        </div>
-        <label className="mt-4 block text-xs text-muted-foreground">Transpose to key<select value={targetKey} onChange={e=>setTargetKey(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">{NOTE_NAMES.flatMap(n=>[`${n} Major`,`${n} Minor`]).map(k=><option key={k}>{k}</option>)}</select></label>
-        <div className="mt-3 rounded-md bg-background/70 p-3"><p className="text-xs text-muted-foreground">Pitch shift from {analysis.keyName}</p><p className="mt-1 font-display text-2xl font-semibold text-primary">{semitones===null?"—":`${semitones>0?"+":""}${semitones} semitones`}</p><p className="text-xs text-muted-foreground">{pitch===null?"Choose a valid target key":`Playback ratio ${pitch.toFixed(4)}× · ${(semitones*100).toFixed(0)} cents`}</p></div>
-        <p className="mt-2 text-[11px] text-muted-foreground">The BPM field is a manual reference for half/double-time calculations. This calculates transposition; it does not alter or export audio.</p>
-      </Panel>
-
-      </div>
+        <Panel title="Tempo & pitch shift calculator" icon={RotateCcw}>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-xs text-muted-foreground">Editable BPM reference<input type="number" min="1" max="400" step="0.1" value={manualBpm || (analysis.bpm ? String(analysis.bpm) : "")} onChange={(e) => setManualBpm(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground"/></label>
+            <div className="text-xs text-muted-foreground">Tempo interpretations<div className="mt-1 grid grid-cols-3 gap-1">{[0.5,1,2].map((factor) => <div key={factor} className="rounded-md border border-border bg-background p-2 text-center"><b className="block text-sm text-foreground">{bpm > 0 ? fmt(bpm*factor) : "—"}</b><span>{factor === 0.5 ? "Half" : factor === 2 ? "Double" : "Original"}</span></div>)}</div></div>
+          </div>
+          <label className="mt-4 block text-xs text-muted-foreground">Transpose to key<select value={targetKey} onChange={(e) => setTargetKey(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">{NOTE_NAMES.flatMap((note) => [note + " Major",note + " Minor"]).map((key) => <option key={key}>{key}</option>)}</select></label>
+          <div className="mt-3 rounded-md bg-background/70 p-3"><p className="text-xs text-muted-foreground">Pitch shift from {analysis.keyName}</p><p className="mt-1 font-display text-2xl font-semibold text-primary">{semitones === null ? "—" : (semitones > 0 ? "+" : "") + semitones + " semitones"}</p><p className="text-xs text-muted-foreground">{pitch === null ? "Choose a valid target key" : "Playback ratio " + pitch.toFixed(4) + "× · " + (semitones*100) + " cents"}</p></div>
+          <p className="mt-2 text-[11px] text-muted-foreground">This calculates transposition; it does not alter or export audio.</p>
+        </Panel>
+      </div>}
     </section>
 
     <section id="batch-analysis" className="scroll-mt-28 space-y-4">
-      <div className="flex items-center justify-between border-b border-border pb-3">
-        <div><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Multi-track workflow</p><h2 className="mt-1 font-display text-xl font-semibold">Batch analysis</h2></div>
-        <span className="hidden text-xs text-muted-foreground sm:block">Up to 20 tracks per batch</span>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Multi-track workflow</p><h2 className="mt-1 font-display text-xl font-semibold">Batch analysis</h2><p className="mt-1 text-xs text-muted-foreground">Independent of the main analyzer · up to 20 tracks</p></div>
       <Panel title="Batch analysis · up to 20 files" icon={AudioLines}>
-        <p className="mb-3 text-xs text-muted-foreground">Analyze a folder of tracks locally, one file at a time. Results can be exported as JSON.</p>
-        <input ref={inputRef} type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" className="hidden" onChange={e=>analyzeBatch(e.target.files)}/>
-        <button onClick={()=>inputRef.current?.click()} disabled={batchBusy} className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-background/60 px-3 py-4 text-sm hover:border-primary/60 disabled:opacity-50">{batchBusy?<Loader2 className="h-4 w-4 animate-spin"/>:<Plus className="h-4 w-4"/>}{batchBusy?"Processing batch":"Select multiple audio files"}</button>
-        {batchProgress && <p className="mt-2 truncate text-xs text-primary">{batchProgress}</p>}
-        {batch.length>0 && <><div className="mt-3 max-h-52 space-y-2 overflow-auto">{batch.map((r,i)=><div key={i} className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/50 p-2 text-xs"><span className="min-w-0 truncate">{r.name}</span><span className="shrink-0 font-mono text-primary">{r.error?"Error":`${r.camelot} · ${r.bpm||"—"} BPM`}</span></div>)}</div><button onClick={exportBatch} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-primary hover:underline"><Download className="h-3.5 w-3.5"/> Export batch JSON</button></>}
+        <p className="mb-3 text-xs text-muted-foreground">Select multiple audio files. Key, Camelot, BPM and confidence are calculated locally, one track at a time.</p>
+        <input ref={inputRef} type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" className="hidden" onChange={(e) => {analyzeBatch(e.target.files);e.target.value="";}}/>
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={batchBusy} className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-background/60 px-3 py-4 text-sm hover:border-primary/60 disabled:opacity-50">{batchBusy ? <Loader2 className="h-4 w-4 animate-spin"/> : <Plus className="h-4 w-4"/>}{batchBusy ? "Processing batch…" : "Select multiple audio files"}</button>
+        {batchProgress && <p aria-live="polite" className="mt-2 truncate text-xs text-primary">{batchProgress}</p>}
+        {batch.length > 0 && <><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-medium">{batch.length} / up to 20 results</p><div className="flex gap-2"><button type="button" onClick={exportBatch} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><FileJson className="h-3.5 w-3.5"/> JSON</button><button type="button" onClick={exportBatchCsv} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><Download className="h-3.5 w-3.5"/> CSV</button><button type="button" onClick={() => setBatch([])} disabled={batchBusy} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Clear</button></div></div><div className="max-h-72 overflow-auto rounded-lg border border-border"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-secondary text-muted-foreground"><tr><th className="p-2">Track</th><th className="p-2">Key</th><th className="p-2">Camelot</th><th className="p-2">BPM</th><th className="p-2">Confidence</th></tr></thead><tbody>{batch.map((row,i) => <tr key={row.name + i} className="border-t border-border"><td className="max-w-[180px] truncate p-2">{row.name}</td><td className="p-2">{row.error ? "Error" : row.key}</td><td className="p-2 font-mono text-primary">{row.camelot || "—"}</td><td className="p-2">{row.bpm || "—"}</td><td className="p-2">{row.confidence == null ? "—" : row.confidence + "%"}</td></tr>)}</tbody></table></div></>}
       </Panel>
-      </div>
     </section>
 
     <section id="library" className="scroll-mt-28 space-y-4">
-      <div className="border-b border-border pb-3">
-        <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Your collection</p>
-        <h2 className="mt-1 font-display text-xl font-semibold">Track library</h2>
+      <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Your collection</p><h2 className="mt-1 font-display text-xl font-semibold">Track library</h2></div>
+      <Panel title="Local track library" icon={Library}>
+        <div className="mb-3 flex flex-wrap items-center gap-2"><div className="relative min-w-[180px] flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tracks, key, Camelot or BPM…" className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-sm"/></div><button type="button" onClick={exportLibrary} disabled={!library.length} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><Download className="h-3.5 w-3.5"/> Export JSON</button><button type="button" onClick={() => importRef.current?.click()} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs"><Upload className="h-3.5 w-3.5"/> Import JSON</button><input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => {importLibrary(e.target.files?.[0]);e.target.value="";}}/></div>
+        {libraryNotice && <p role="status" className="mb-3 text-xs text-primary">{libraryNotice}</p>}
+        {filteredLibrary.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{library.length ? "No matching tracks." : "No saved tracks yet. Analyze a track and choose Save current track."}</p> : <div className="space-y-2">{filteredLibrary.map((track) => <div key={track.id || track.name} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-medium">{track.name}</p><p className="text-xs text-muted-foreground">{track.key} · {track.duration ? Math.round(track.duration/60) + " min" : "Duration unavailable"}</p></div><div className="flex items-center gap-3"><span className="font-mono text-sm text-primary">{track.camelot}</span><span className="font-mono text-xs text-muted-foreground">{track.bpm || "—"} BPM</span><button type="button" onClick={() => removeTrack(track.id)} aria-label={"Remove " + track.name} className="text-xs text-muted-foreground hover:text-destructive">Remove</button></div></div>)}</div>}
+        <p className="mt-3 text-[11px] text-muted-foreground">Only track metadata is stored in this browser. Audio files are never copied into the library.</p>
+      </Panel>
+    </section>
+
+    <section id="settings" className="scroll-mt-28 space-y-4">
+      <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Preferences</p><h2 className="mt-1 font-display text-xl font-semibold">Settings</h2></div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel title="Appearance" icon={Settings2}>
+          <p className="text-sm text-muted-foreground">Choose the workspace theme. Your preference is saved in this browser.</p>
+          <div className="mt-4 grid grid-cols-2 gap-3"><button type="button" onClick={() => theme !== "light" && onThemeToggle()} aria-pressed={theme === "light"} className={"flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium " + (theme === "light" ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:border-primary/40")}><Sun className="h-4 w-4"/> Light</button><button type="button" onClick={() => theme !== "dark" && onThemeToggle()} aria-pressed={theme === "dark"} className={"flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium " + (theme === "dark" ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:border-primary/40")}><Moon className="h-4 w-4"/> Dark</button></div>
+          <p className="mt-3 text-xs text-muted-foreground">Current theme: {theme === "dark" ? "Dark" : "Light"}</p>
+        </Panel>
+        <Panel title="Library preferences" icon={Library}>
+          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(e) => setConfirmDelete(e.target.checked)} className="h-4 w-4 accent-primary"/> Ask before removing a saved track</label>
+          <p className="mt-2 text-xs text-muted-foreground">This confirmation preference applies to individual removals. Clearing the entire library always asks first.</p>
+          <button type="button" onClick={clearLibrary} disabled={!library.length} className="mt-4 inline-flex items-center gap-2 rounded-md border border-destructive/40 px-3 py-2 text-xs text-destructive hover:bg-destructive/10 disabled:opacity-40"><Trash2 className="h-3.5 w-3.5"/> Clear all saved tracks ({library.length})</button>
+        </Panel>
+        <Panel title="Privacy & storage" icon={ShieldCheck}>
+          <p className="text-sm text-muted-foreground">Key detection, BPM estimation, batch processing and second-track comparisons run locally in your browser using the Web Audio API.</p>
+          <div className="mt-3 rounded-lg border border-border bg-background/60 p-3"><p className="text-xs font-medium">Stored on this device</p><p className="mt-1 text-xs text-muted-foreground">Theme preference and saved track metadata. Original audio files are not uploaded or stored by KeyFinder.</p></div>
+        </Panel>
       </div>
-    <Panel title="Local track library" icon={Library}>
-      <div className="mb-3 flex flex-wrap items-center gap-2"><div className="relative min-w-[180px] flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search tracks, key, Camelot or BPM…" className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-sm"/></div><button onClick={exportLibrary} disabled={!library.length} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><Download className="h-3.5 w-3.5"/> Export</button></div>
-      {filteredLibrary.length===0?<p className="py-6 text-center text-sm text-muted-foreground">{library.length?"No matching tracks.":"No saved tracks yet. Use “Save to library” after analyzing a track."}</p>:<div className="space-y-2">{filteredLibrary.map(t=><div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-medium">{t.name}</p><p className="text-xs text-muted-foreground">{t.key} · {t.duration?Math.round(t.duration/60)+" min":""}</p></div><div className="flex items-center gap-3"><span className="font-mono text-sm text-primary">{t.camelot}</span><span className="font-mono text-xs text-muted-foreground">{t.bpm||"—"} BPM</span><button onClick={()=>removeTrack(t.id)} aria-label={`Remove ${t.name}`} className="text-xs text-muted-foreground hover:text-destructive">Remove</button></div></div>)}</div>}
-      <p className="mt-3 text-[11px] text-muted-foreground">Library stores analysis metadata in this browser only. Audio files are not copied or uploaded.</p>
-    </Panel>
     </section>
   </div>;
 }
