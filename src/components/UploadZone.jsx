@@ -12,7 +12,7 @@ export function UploadZone({ onFile, error }) {
     else if (e.dataTransfer.files?.length) setDragging(false);
   }
   return (
-    <main className="mx-auto max-w-5xl py-5 sm:py-10">
+    <main id="analyzer" className="mx-auto max-w-5xl py-5 sm:py-10 scroll-mt-28">
       <div className="mb-7 text-center">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary"><Sparkles className="h-3 w-3"/> Audio intelligence for producers</div>
         <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-5xl">Know your track.<br/><span className="text-primary">Mix with confidence.</span></h1>
