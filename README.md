@@ -22,6 +22,7 @@
   <img src="https://img.shields.io/badge/Processing-Client--side-16A34A?style=flat-square" alt="Client-side processing" />
   <img src="https://img.shields.io/badge/Hosting-Vercel-black?style=flat-square&logo=vercel" alt="Vercel" />
   <img src="https://img.shields.io/badge/API_key-Not_required-16A34A?style=flat-square" alt="No API key required" />
+  <a href="https://github.com/daxlerboi/KeyFinder/actions/workflows/ci.yml"><img src="https://github.com/daxlerboi/KeyFinder/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
 </p>
 
 ---
