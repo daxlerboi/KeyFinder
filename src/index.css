@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 223 24% 6%;
+    --foreground: 210 39% 96%;
+    --card: 225 29% 11%;
+    --card-foreground: 210 39% 96%;
+    --popover: 225 29% 11%;
+    --popover-foreground: 210 39% 96%;
+    --primary: 166 100% 50%;
+    --primary-foreground: 223 24% 6%;
+    --secondary: 225 29% 14%;
+    --secondary-foreground: 210 39% 96%;
+    --muted: 225 29% 14%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 273 68% 59%;
+    --accent-foreground: 210 39% 96%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 39% 96%;
+    --border: 225 27% 20%;
+    --input: 225 27% 20%;
+    --ring: 166 100% 50%;
+    --chart-1: 166 100% 50%;
+    --chart-2: 273 68% 59%;
+    --chart-3: 197 37% 50%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+    --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --studio-accent: 166 100% 50%;
+    --studio-purple: 273 68% 59%;
+  }
+
+  .dark {
+    --background: 223 24% 6%;
+    --foreground: 210 39% 96%;
+    --card: 225 29% 11%;
+    --card-foreground: 210 39% 96%;
+    --popover: 225 29% 11%;
+    --popover-foreground: 210 39% 96%;
+    --primary: 166 100% 50%;
+    --primary-foreground: 223 24% 6%;
+    --secondary: 225 29% 14%;
+    --secondary-foreground: 210 39% 96%;
+    --muted: 225 29% 14%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 273 68% 59%;
+    --accent-foreground: 210 39% 96%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 39% 96%;
+    --border: 225 27% 20%;
+    --input: 225 27% 20%;
+    --ring: 166 100% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+}
+
+@layer utilities {
+  .glow-accent {
+    box-shadow: 0 0 24px -4px hsl(var(--studio-accent) / 0.55), 0 0 60px -20px hsl(var(--studio-accent) / 0.4);
+  }
+  .text-glow-accent {
+    text-shadow: 0 0 18px hsl(var(--studio-accent) / 0.45);
+  }
+  .bg-grid {
+    background-image: linear-gradient(hsl(var(--border) / 0.4) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.4) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+}

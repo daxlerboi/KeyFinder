@@ -1,0 +1,215 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { analyzeAudioFile } from "@/lib/audioAnalysis";
+import { UploadZone } from "@/components/UploadZone";
+import { KeyHero } from "@/components/KeyHero";
+import { WaveformBar } from "@/components/WaveformBar";
+import { ChromaVisualizer } from "@/components/ChromaVisualizer";
+import { CamelotCard } from "@/components/CamelotCard";
+import { FileSpecs } from "@/components/FileSpecs";
+import { KeyRound, RotateCcw, ShieldCheck, Loader2 } from "lucide-react";
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "KeyFinder — In-Browser Musical Key Detection" },
+      {
+        name: "description",
+        content:
+          "Detect a song's musical key, Camelot code and BPM entirely in your browser. Drag in a track, get chroma analysis, confidence and harmonic mix keys — no uploads, no API key.",
+      },
+    ],
+  }),
+  component: HomePage,
+});
+
+function HomePage() {
+  const [file, setFile] = useState(null);
+  const [audioUrl, setAudioUrl] = useState(null);
+  const [analysis, setAnalysis] = useState(null);
+  const [status, setStatus] = useState("idle"); // idle | loading | ready | error
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const audioRef = useRef(null);
+
+  const handleFile = useCallback(async (selected) => {
+    setError(null);
+    setAnalysis(null);
+    setStatus("loading");
+    setProgress(0);
+    setCurrentTime(0);
+    setIsPlaying(false);
+    setFile(selected);
+
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    const url = URL.createObjectURL(selected);
+    setAudioUrl(url);
+
+    try {
+      const result = await analyzeAudioFile(selected, {
+        onProgress: (p) => setProgress(p),
+      });
+      setAnalysis(result);
+      setStatus("ready");
+    } catch (err) {
+      setError(err.message || "Analysis failed.");
+      setStatus("error");
+    }
+  }, [audioUrl]);
+
+  const reset = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = "";
+    }
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setFile(null);
+    setAudioUrl(null);
+    setAnalysis(null);
+    setStatus("idle");
+    setProgress(0);
+    setError(null);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+  }, [audioUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+    };
+  }, [audioUrl]);
+
+  // When a new audio URL loads, read its duration.
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a || !audioUrl) return;
+    const onLoaded = () => setDuration(a.duration || (analysis ? analysis.duration : 0));
+    const onTime = () => setCurrentTime(a.currentTime);
+    const onEnd = () => setIsPlaying(false);
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+    a.addEventListener("loadedmetadata", onLoaded);
+    a.addEventListener("timeupdate", onTime);
+    a.addEventListener("ended", onEnd);
+    a.addEventListener("play", onPlay);
+    a.addEventListener("pause", onPause);
+    return () => {
+      a.removeEventListener("loadedmetadata", onLoaded);
+      a.removeEventListener("timeupdate", onTime);
+      a.removeEventListener("ended", onEnd);
+      a.removeEventListener("play", onPlay);
+      a.removeEventListener("pause", onPause);
+    };
+  }, [audioUrl, analysis]);
+
+  function togglePlay() {
+    const a = audioRef.current;
+    if (!a) return;
+    if (a.paused) a.play();
+    else a.pause();
+  }
+
+  function seek(fraction) {
+    const a = audioRef.current;
+    if (!a || !duration) return;
+    a.currentTime = fraction * duration;
+    setCurrentTime(a.currentTime);
+  }
+
+  const isLoading = status === "loading";
+  const isReady = status === "ready" && analysis;
+  const scrubProgress = duration ? currentTime / duration : 0;
+
+  return (
+    <div className="min-h-screen bg-background bg-grid">
+      {/* Top studio bar */}
+      <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/40 bg-primary/10">
+              <KeyRound className="h-5 w-5 text-primary" />
+            </div>
+            <div className="leading-none">
+              <span className="font-display text-lg font-bold tracking-tight">KeyFinder</span>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Browser key analysis</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs text-muted-foreground sm:inline-flex">
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+              100% In-Browser Analysis
+            </span>
+            {(isReady || isLoading) && (
+              <button
+                type="button"
+                onClick={reset}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Reset
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+        {/* Hero stage */}
+        {status === "idle" || status === "error" ? (
+          <UploadZone onFile={handleFile} error={error} />
+        ) : isLoading ? (
+          <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-border bg-card/40 p-10 text-center">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="mt-5 font-display text-xl font-semibold">Analyzing audio…</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {file?.name}
+            </p>
+            <div className="mt-6 h-1.5 w-64 overflow-hidden rounded-full bg-background">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all"
+                style={{ width: `${Math.round(progress * 100)}%` }}
+              />
+            </div>
+            <p className="mt-2 font-mono text-xs text-muted-foreground">{Math.round(progress * 100)}%</p>
+          </div>
+        ) : isReady ? (
+          <KeyHero analysis={analysis} fileName={file?.name} />
+        ) : null}
+
+        {/* Main grid */}
+        {isReady && (
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.85fr_1fr]">
+            <div className="space-y-6">
+              <WaveformBar
+                peaks={analysis.peaks}
+                progress={scrubProgress}
+                isPlaying={isPlaying}
+                currentTime={currentTime}
+                duration={duration || analysis.duration}
+                formatTime={analysis.formatTime}
+                onToggle={togglePlay}
+                onSeek={seek}
+              />
+              <ChromaVisualizer chroma={analysis.chroma} />
+            </div>
+            <div className="space-y-6">
+              <CamelotCard analysis={analysis} />
+              <FileSpecs analysis={analysis} />
+            </div>
+          </div>
+        )}
+
+        <footer className="mt-12 text-center text-xs text-muted-foreground">
+          KeyFinder runs entirely on your device using the Web Audio API. No files leave your browser.
+        </footer>
+      </main>
+
+      {/* Hidden audio element for playback */}
+      <audio ref={audioRef} src={audioUrl || undefined} className="hidden" />
+    </div>
+  );
+}
