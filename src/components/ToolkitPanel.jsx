@@ -23,7 +23,7 @@ const compatible = (a, b) => {
 const fmt = (n) => Number.isFinite(n) ? n.toFixed(1) : "—";
 
 function Panel({ title, icon: Icon, children, className = "" }) {
-  return <section className={`rounded-lg border border-border bg-card/60 p-5 ${className}`}>
+  return <section className={`group rounded-xl border border-border/80 bg-card/70 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lg hover:shadow-black/5 ${className}`}>
     <div className="mb-4 flex items-center gap-2"><Icon className="h-4 w-4 text-primary" /><h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{title}</h3></div>
     {children}
   </section>;
@@ -41,6 +41,8 @@ export function ToolkitPanel({ analysis, file }) {
   const [manualBpm, setManualBpm] = useState(String(analysis.bpm || ""));
   const [targetKey, setTargetKey] = useState(analysis.keyName);
   const [batchProgress, setBatchProgress] = useState("");
+  const [selectedWheel, setSelectedWheel] = useState(null);
+  const [savedNotice, setSavedNotice] = useState(false);
   const inputRef = useRef(null);
   const secondRef = useRef(null);
 
@@ -57,6 +59,7 @@ export function ToolkitPanel({ analysis, file }) {
     const entry = { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, name: file?.name || "Untitled track", key: analysis.keyName, camelot: analysis.camelot.code, bpm: analysis.bpm, duration: analysis.duration, savedAt: new Date().toISOString() };
     const next = [entry, ...library.filter(x => x.name !== entry.name)].slice(0, 200);
     setLibrary(next); localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    setSavedNotice(true); window.setTimeout(() => setSavedNotice(false), 1800);
   }
   function removeTrack(id) {
     const next = library.filter(x => x.id !== id); setLibrary(next); localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -99,7 +102,7 @@ export function ToolkitPanel({ analysis, file }) {
   return <div className="mt-6 space-y-6">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-xs uppercase tracking-[0.2em] text-primary">Producer tools</p><h2 className="mt-1 font-display text-2xl font-semibold">Mix, compare & organize</h2></div>
-      <button onClick={saveCurrent} className="inline-flex items-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm font-medium text-primary hover:bg-primary/15"><BookmarkPlus className="h-4 w-4"/> Save to library</button>
+      <button onClick={saveCurrent} className="inline-flex items-center gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-all hover:-translate-y-0.5 hover:bg-primary/15 hover:shadow-md hover:shadow-primary/10"><BookmarkPlus className="h-4 w-4"/>{savedNotice?"Saved to library":"Save to library"}</button>
     </div>
 
     <section id="dj-tools" className="scroll-mt-28 space-y-4">
@@ -111,9 +114,10 @@ export function ToolkitPanel({ analysis, file }) {
       <Panel title="Interactive Camelot wheel" icon={Music2}>
         <p className="mb-3 text-xs text-muted-foreground">Current key is highlighted. Adjacent numbers and the relative key are harmonic-mix options.</p>
         <div className="mx-auto grid max-w-[390px] grid-cols-6 gap-2">
-          {wheelItems.map((item, i) => <div key={i} title={`${item.number}${item.letter}${item.current ? " · detected key" : item.compatible ? " · compatible" : ""}`} className={`flex aspect-square flex-col items-center justify-center rounded-lg border text-sm transition-colors ${item.current ? "border-primary bg-primary text-primary-foreground shadow-lg" : item.compatible ? "border-primary/50 bg-primary/10 text-primary" : "border-border bg-background/60 text-muted-foreground"}`}><span className="font-display text-lg font-bold">{item.number}</span><span className="text-[10px]">{item.letter}</span></div>)}
+          {wheelItems.map((item, i) => <button type="button" key={i} aria-pressed={selectedWheel?.code===`${item.number}${item.letter}`} onClick={()=>setSelectedWheel({code:`${item.number}${item.letter}`,name:keyFor(NOTE_NAMES.findIndex((_,idx)=>keyFor(idx,item.letter==="B"?"major":"minor").code===`${item.number}${item.letter}`),item.letter==="B"?"major":"minor").name,compatible:item.compatible})} title={`${item.number}${item.letter}${item.current ? " · detected key" : item.compatible ? " · compatible" : ""}`} className={`flex aspect-square flex-col items-center justify-center rounded-lg border text-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${item.current ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/20" : selectedWheel?.code===`${item.number}${item.letter}` ? "border-accent bg-accent/15 text-accent shadow-md" : item.compatible ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20" : "border-border bg-background/60 text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}><span className="font-display text-lg font-bold">{item.number}</span><span className="text-[10px]">{item.letter}</span></button>)}
         </div>
-        <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted-foreground"><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-primary"/> Detected</span><span><i className="mr-1 inline-block h-2 w-2 rounded-full border border-primary"/> Compatible</span></div>
+        <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted-foreground"><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-primary"/> Detected</span><span><i className="mr-1 inline-block h-2 w-2 rounded-full border border-primary"/> Compatible</span><span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-accent"/> Selected</span></div>
+        <div className="mt-4 flex items-center justify-between rounded-lg border border-border/70 bg-background/60 px-3 py-2.5"><div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Selected Camelot slot</p><p className="mt-0.5 text-sm font-semibold">{selectedWheel ? `${selectedWheel.code} · ${selectedWheel.name}` : `${analysis.camelot.code} · ${analysis.keyName}`}</p></div><span className="text-[10px] text-muted-foreground">{selectedWheel ? (selectedWheel.compatible?"Harmonic match":"Explore this key") : "Detected key"}</span></div>
       </Panel>
 
       <Panel title="Harmonic compatibility" icon={GitCompareArrows}>
