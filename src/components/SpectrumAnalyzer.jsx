@@ -4,13 +4,6 @@ function formatDb(value) {
   return Number.isFinite(value) ? `${value.toFixed(1)} dBFS` : "—";
 }
 
-function bandLabel(index, total) {
-  const ratio = index / (total - 1);
-  if (ratio < 0.34) return "Low";
-  if (ratio < 0.68) return "Mid";
-  return "High";
-}
-
 export function SpectrumAnalyzer({ spectrum = [], levels }) {
   const bins = spectrum.length ? spectrum : [];
   return (
