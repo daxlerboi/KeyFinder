@@ -7,7 +7,7 @@ import { WaveformBar } from "@/components/WaveformBar";
 import { ChromaVisualizer } from "@/components/ChromaVisualizer";
 import { CamelotCard } from "@/components/CamelotCard";
 import { FileSpecs } from "@/components/FileSpecs";
-import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon, AudioWaveform, SlidersHorizontal, Library, Layers3 } from "lucide-react";
+import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon, AudioWaveform, SlidersHorizontal, Library, Layers3, Settings } from "lucide-react";
 import { ToolkitPanel } from "@/components/ToolkitPanel";
 import { SpectrumAnalyzer } from "@/components/SpectrumAnalyzer";
 
@@ -157,7 +157,7 @@ function HomePage() {
             </div>
           </div>
           {isReady && <nav aria-label="Main navigation" className="mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">
-            {[{label:"Analyzer",href:"#analyzer",icon:AudioWaveform},{label:"DJ Tools",href:"#dj-tools",icon:SlidersHorizontal},{label:"Batch Analysis",href:"#batch-analysis",icon:Layers3},{label:"Library",href:"#library",icon:Library}].map(({label,href,icon:Icon}) => <a key={href} href={href} className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><Icon className="h-3.5 w-3.5"/>{label}</a>)}
+            {[{label:"Analyzer",href:"#analyzer",icon:AudioWaveform},{label:"DJ Tools",href:"#dj-tools",icon:SlidersHorizontal},{label:"Batch Analysis",href:"#batch-analysis",icon:Layers3},{label:"Library",href:"#library",icon:Library},{label:"Settings",href:"#settings",icon:Settings}].map(({label,href,icon:Icon}) => <a key={href} href={href} className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><Icon className="h-3.5 w-3.5"/>{label}</a>)}
           </nav>}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
@@ -236,7 +236,26 @@ function HomePage() {
           </section>
         )}
 
-        {isReady && <ToolkitPanel analysis={analysis} file={file} />}
+        {isReady && <>
+          <ToolkitPanel analysis={analysis} file={file} />
+          <section id="settings" className="mt-8 scroll-mt-28 rounded-lg border border-border bg-card/60 p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Preferences</p>
+                <h2 className="mt-1 font-display text-xl font-semibold">Settings & appearance</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Personalize the workspace. Your audio stays on this device.</p>
+              </div>
+              <button type="button" onClick={toggleTheme} className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary">
+                {theme === "dark" ? <Sun className="h-4 w-4"/> : <Moon className="h-4 w-4"/>}
+                Switch to {theme === "dark" ? "light" : "dark"} theme
+              </button>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-md border border-border bg-background/60 p-3"><p className="text-sm font-medium">Appearance</p><p className="mt-1 text-xs text-muted-foreground">Current theme: {theme === "dark" ? "Dark" : "Light"}. Your choice is saved in this browser.</p></div>
+              <div className="rounded-md border border-border bg-background/60 p-3"><p className="text-sm font-medium">Privacy</p><p className="mt-1 text-xs text-muted-foreground">Audio analysis runs locally in your browser. The library stores track metadata on this device.</p></div>
+            </div>
+          </section>
+        </>}
 
         <footer className="mt-12 text-center text-xs text-muted-foreground">
           KeyFinder runs entirely on your device using the Web Audio API. No files leave your browser.
