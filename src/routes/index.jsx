@@ -8,6 +8,7 @@ import { ChromaVisualizer } from "@/components/ChromaVisualizer";
 import { CamelotCard } from "@/components/CamelotCard";
 import { FileSpecs } from "@/components/FileSpecs";
 import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon } from "lucide-react";
+import { ToolkitPanel } from "@/components/ToolkitPanel";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -224,6 +225,8 @@ function HomePage() {
             </div>
           </div>
         )}
+
+        {isReady && <ToolkitPanel analysis={analysis} file={file} />}
 
         <footer className="mt-12 text-center text-xs text-muted-foreground">
           KeyFinder runs entirely on your device using the Web Audio API. No files leave your browser.
