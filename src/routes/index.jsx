@@ -145,7 +145,6 @@ function HomePage() {
   const scrubProgress = duration ? currentTime / duration : 0;
 
   useEffect(() => {
-    if (!isReady) return;
     const nodes = workspaceItems.map(item => document.getElementById(item.id)).filter(Boolean);
     if (!nodes.length) return;
     const observer = new IntersectionObserver(entries => {
@@ -154,10 +153,9 @@ function HomePage() {
     }, { rootMargin: "-18% 0px -65% 0px", threshold: [0,0.15,0.35,0.6] });
     nodes.forEach(node => observer.observe(node));
     return () => observer.disconnect();
-  }, [isReady]);
+  }, []);
 
   const navigateTo = id => {
-    if (!isReady && id !== "analyzer") return;
     setActiveSection(id);
     document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});
   };
@@ -176,7 +174,7 @@ function HomePage() {
               <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Studio tools</p>
             </div>
           </div>
-          <nav aria-label="Main navigation" className="mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">{workspaceItems.map(({label,id,icon:Icon}) => <button key={id} type="button" onClick={()=>navigateTo(id)} disabled={!isReady && id!=="analyzer"} aria-current={activeSection===id?"page":undefined} title={!isReady && id!=="analyzer"?"Analyze a track to unlock this workspace":label} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all ${activeSection===id?"bg-primary/10 text-primary shadow-sm":"text-muted-foreground hover:bg-secondary hover:text-foreground"} disabled:cursor-not-allowed disabled:opacity-35`}><Icon className="h-3.5 w-3.5"/>{label}</button>)}</nav>
+          <nav aria-label="Main navigation" className="mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">{workspaceItems.map(({label,id,icon:Icon}) => <button key={id} type="button" onClick={()=>navigateTo(id)} aria-current={activeSection===id?"page":undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all ${activeSection===id?"bg-primary/10 text-primary shadow-sm":"text-muted-foreground hover:bg-secondary hover:text-foreground"} disabled:cursor-not-allowed disabled:opacity-35`}><Icon className="h-3.5 w-3.5"/>{label}</button>)}</nav>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -252,26 +250,7 @@ function HomePage() {
           </section>
         )}
 
-        {isReady && <>
-          <ToolkitPanel analysis={analysis} file={file} />
-          <section id="settings" className="mt-8 scroll-mt-28 rounded-lg border border-border bg-card/60 p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Preferences</p>
-                <h2 className="mt-1 font-display text-xl font-semibold">Settings & appearance</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Personalize the workspace. Your audio stays on this device.</p>
-              </div>
-              <button type="button" onClick={toggleTheme} className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary">
-                {theme === "dark" ? <Sun className="h-4 w-4"/> : <Moon className="h-4 w-4"/>}
-                Switch to {theme === "dark" ? "light" : "dark"} theme
-              </button>
-            </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-md border border-border bg-background/60 p-3"><p className="text-sm font-medium">Appearance</p><p className="mt-1 text-xs text-muted-foreground">Current theme: {theme === "dark" ? "Dark" : "Light"}. Your choice is saved in this browser.</p></div>
-              <div className="rounded-md border border-border bg-background/60 p-3"><p className="text-sm font-medium">Privacy</p><p className="mt-1 text-xs text-muted-foreground">Audio analysis runs locally in your browser. The library stores track metadata on this device.</p></div>
-            </div>
-          </section>
-        </>}
+        <ToolkitPanel analysis={isReady ? analysis : null} file={file} theme={theme} onThemeToggle={toggleTheme} />
 
         <footer className="mt-12 text-center text-xs text-muted-foreground">
           KeyFinder runs entirely on your device using the Web Audio API. No files leave your browser.
