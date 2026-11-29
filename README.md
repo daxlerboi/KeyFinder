@@ -10,11 +10,13 @@
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/JavaScript-ESM-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
   <img src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8" />
-  <img src="https://img.shields.io/badge/Audio-Web_Audio_API-0A7B83?style=for-the-badge" alt="Web Audio API" />
+  <img src="https://img.shields.io/badge/TanStack-Start-FF4154?style=for-the-badge" alt="TanStack Start" />
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Audio-Web_Audio_API-0A7B83?style=flat-square" alt="Web Audio API" />
   <img src="https://img.shields.io/badge/Analysis-Client--side-16A34A?style=flat-square" alt="Client-side analysis" />
+  <img src="https://img.shields.io/badge/Deploy-Vercel-black?style=flat-square&logo=vercel" alt="Vercel deployment target" />
   <img src="https://img.shields.io/badge/API_Key-Not_required-16A34A?style=flat-square" alt="No API key required" />
 </p>
 
@@ -50,18 +52,18 @@ The resulting key, mode, confidence, and Camelot value are estimates—not a gua
 | UI | React 19 |
 | Application framework | TanStack Start |
 | Language | JavaScript (ES modules) |
-| Build tooling | Vite |
+| Build tooling | Vite 8 |
+| Deployment adapter | Nitro |
 | Audio processing | Web Audio API, FFT-based analysis |
 | Styling | Tailwind CSS |
 | UI components | Radix UI and Lucide icons |
-| Platform integration | Base44 SDK and Vite plugin |
-| Deployment tooling | Cloudflare Vite plugin and Wrangler |
+| Hosting target | Vercel |
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js (use a current version compatible with the dependencies in `package.json`)
+- Node.js 20.19+ (or a compatible newer release)
 - npm
 
 ### Install dependencies
@@ -92,6 +94,18 @@ npm run build
 npm run lint
 ```
 
+## Deploy to Vercel
+
+KeyFinder is configured as a TanStack Start application using the Nitro Vite plugin.
+
+1. Push the repository to GitHub.
+2. In Vercel, select **Add New → Project** and import `daxlerboi/KeyFinder`.
+3. Confirm that Vercel detects **TanStack Start** as the framework.
+4. Leave the build command and output directory on their automatic defaults.
+5. Deploy.
+
+The core audio-analysis feature does not require environment variables or API keys. The repository includes a `vercel.json` framework hint so Vercel can identify the application consistently.
+
 ## Environment configuration
 
 The current core audio-analysis workflow does not require API keys or environment variables.
@@ -102,7 +116,7 @@ The current core audio-analysis workflow does not require API keys or environmen
 
 ## Project structure
 
-This repository contains the application source, UI components, audio-analysis logic, styling, and project configuration. The generated TanStack route tree and local build artifacts are excluded through `.gitignore`.
+The repository contains the TanStack Start application, UI components, audio-analysis logic, styling, and deployment configuration. Generated route files and local build artifacts are excluded through `.gitignore`.
 
 ## Accuracy and limitations
 
@@ -118,7 +132,7 @@ BPM estimators may report half-time or double-time values. Treat the output as a
 
 ## Privacy
 
-Audio selected for the core analysis is processed in the browser and is not uploaded to a remote audio-analysis service. As with any web application, network requests may still occur for application assets or platform functionality.
+Audio selected for the core analysis is processed in the browser and is not uploaded to a remote audio-analysis service. As with any web application, network requests may still occur for application assets.
 
 ## Contributing
 

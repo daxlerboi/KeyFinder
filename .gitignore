@@ -52,8 +52,8 @@ uploads/
 .tmp/
 temp/
 
-# Local Base44 app link/config
-base44/.app.jsonc
+# Vercel project metadata
+.vercel/
 
 # Editor and operating-system files
 .vscode/*
