@@ -9,6 +9,7 @@ import { CamelotCard } from "@/components/CamelotCard";
 import { FileSpecs } from "@/components/FileSpecs";
 import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon } from "lucide-react";
 import { ToolkitPanel } from "@/components/ToolkitPanel";
+import { SpectrumAnalyzer } from "@/components/SpectrumAnalyzer";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -218,6 +219,7 @@ function HomePage() {
                 onSeek={seek}
               />
               <ChromaVisualizer chroma={analysis.chroma} />
+              <SpectrumAnalyzer spectrum={analysis.spectrum} levels={analysis.levels} />
             </div>
             <div className="space-y-6">
               <CamelotCard analysis={analysis} />
