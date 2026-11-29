@@ -47,6 +47,30 @@ Select or drop an audio file into the app to inspect its estimated key, Camelot 
 - **BPM estimation** — get an estimated tempo, with the usual possibility of half-time or double-time readings.
 - **Waveform and playback** — view the audio waveform and listen while reviewing the analysis.
 
+## Producer toolkit
+
+The analyzer now includes a first set of producer and DJ workflows:
+
+- **Interactive Camelot wheel** — highlights the detected key, relative key, and adjacent harmonic-mixing positions.
+- **Two-track compatibility check** — analyze a second audio file locally and compare Camelot compatibility and BPM.
+- **Batch analysis** — process up to 20 selected tracks sequentially and export key, Camelot, BPM, confidence, and duration as JSON.
+- **Local track library** — save analysis metadata in browser storage, search it, remove entries, and export the library as JSON. Audio files themselves are not stored.
+- **Tempo and transposition calculator** — manually correct the displayed tempo, inspect half/double-time readings, and calculate semitone/cents changes to a target key.
+- **Light and dark themes** — switch themes from the header; the preference is remembered in the browser.
+
+All of these features use the existing in-browser analysis pipeline. The compatibility result is a Camelot-rule suggestion, not a guarantee that two arrangements will blend well. Key and BPM estimates should be treated as analysis aids and checked by ear.
+
+## Development roadmap
+
+The next planned engineering stages are:
+
+1. **Playback and analysis upgrades:** loop points, playback-rate control, improved tempo/onset analysis, and an actual frequency-spectrum view.
+2. **Producer analysis:** beat/downbeat grid, key-over-time visualization, chord estimates, and arrangement/section estimates.
+3. **Library and workflow maturity:** richer metadata, CSV export, filtering/sorting, persistence controls, and installable PWA support.
+4. **Optional advanced processing:** similarity search and optional stem separation, with clear compute and privacy requirements.
+
+Features in this roadmap are planned work, not claims that they are already implemented.
+
 ## How it works
 
 KeyFinder uses browser audio-processing capabilities to analyze the selected track. Its analysis pipeline uses the Web Audio API and frequency-domain information to derive pitch-class/chroma data, then compares the resulting profile against major and minor key profiles using the **Krumhansl–Schmuckler** approach.
