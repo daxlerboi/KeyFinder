@@ -188,7 +188,7 @@ function HomePage() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         {isReady && <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-lg border border-border bg-card/70 p-1 xl:hidden">
-          {[{label:"Analyzer",href:"#analyzer",icon:AudioWaveform},{label:"DJ Tools",href:"#dj-tools",icon:SlidersHorizontal},{label:"Batch",href:"#batch-analysis",icon:Layers3},{label:"Library",href:"#library",icon:Library}].map(({label,href,icon:Icon}) => <a key={href} href={href} className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><Icon className="h-3.5 w-3.5"/>{label}</a>)}
+          {[{label:"Analyzer",href:"#analyzer",icon:AudioWaveform},{label:"DJ Tools",href:"#dj-tools",icon:SlidersHorizontal},{label:"Batch",href:"#batch-analysis",icon:Layers3},{label:"Library",href:"#library",icon:Library},{label:"Settings",href:"#settings",icon:Settings}].map(({label,href,icon:Icon}) => <a key={href} href={href} className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><Icon className="h-3.5 w-3.5"/>{label}</a>)}
         </nav>}
         {/* Hero stage */}
         {status === "idle" || status === "error" ? (
