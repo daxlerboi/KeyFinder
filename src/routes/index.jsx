@@ -1,13 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { analyzeAudioFile } from "@/lib/audioAnalysis";
+import { analyzeAudioFile, codeToKey, formatTime } from "@/lib/audioAnalysis";
 import { UploadZone } from "@/components/UploadZone";
 import { KeyHero } from "@/components/KeyHero";
 import { WaveformBar } from "@/components/WaveformBar";
 import { ChromaVisualizer } from "@/components/ChromaVisualizer";
 import { CamelotCard } from "@/components/CamelotCard";
 import { FileSpecs } from "@/components/FileSpecs";
-import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon, AudioWaveform, SlidersHorizontal, Library, Layers3, Settings } from "lucide-react";
+import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon, AudioWaveform, SlidersHorizontal, Library, Layers3, Settings, ArrowUpRight, FolderHeart, Settings2 } from "lucide-react";
 import { ToolkitPanel } from "@/components/ToolkitPanel";
 import { SpectrumAnalyzer } from "@/components/SpectrumAnalyzer";
 
@@ -22,22 +22,33 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  component: HomePage,
+  component: () => <HomePage page="dashboard" />,
 });
 
-function HomePage() {
+function readCachedAnalysis() {
+  if (typeof window === "undefined") return null;
+  try {
+    const cached = JSON.parse(window.localStorage.getItem("keyfinder-last-analysis") || "null");
+    if (!cached?.analysis || !Array.isArray(cached.analysis.chroma)) return null;
+    return { ...cached, analysis: { ...cached.analysis, formatTime, codeToKey } };
+  } catch { return null; }
+}
+
+export function HomePage({ page = "dashboard" }) {
   const [file, setFile] = useState(null);
   const [audioUrl, setAudioUrl] = useState(null);
-  const [analysis, setAnalysis] = useState(null);
-  const [status, setStatus] = useState("idle"); // idle | loading | ready | error
+  const [cached] = useState(readCachedAnalysis);
+  const [analysis, setAnalysis] = useState(cached?.analysis || null);
+  const [fileName, setFileName] = useState(cached?.fileName || "");
+  const [status, setStatus] = useState(cached?.analysis ? "ready" : "idle"); // idle | loading | ready | error
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [theme, setTheme] = useState("dark");
-  const [activeSection, setActiveSection] = useState("analyzer");
-  const workspaceItems = [{label:"Analyzer",id:"analyzer",icon:AudioWaveform},{label:"DJ Tools",id:"dj-tools",icon:SlidersHorizontal},{label:"Batch",id:"batch-analysis",icon:Layers3},{label:"Library",id:"library",icon:Library},{label:"Settings",id:"settings",icon:Settings}];
+  const workspaceItems = [{label:"Overview",path:"/",icon:KeyRound},{label:"Analyzer",path:"/analyzer",icon:AudioWaveform},{label:"DJ Tools",path:"/dj-tools",icon:SlidersHorizontal},{label:"Batch",path:"/batch",icon:Layers3},{label:"Library",path:"/library",icon:Library},{label:"Settings",path:"/settings",icon:Settings}];
+  const toolId = ({ "dj-tools": "dj-tools", batch: "batch-analysis", library: "library", settings: "settings" })[page];
 
   const audioRef = useRef(null);
 
@@ -63,6 +74,7 @@ function HomePage() {
     setCurrentTime(0);
     setIsPlaying(false);
     setFile(selected);
+    setFileName(selected.name);
 
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     const url = URL.createObjectURL(selected);
@@ -73,6 +85,11 @@ function HomePage() {
         onProgress: (p) => setProgress(p),
       });
       setAnalysis(result);
+      setFileName(selected.name);
+      try {
+        const { formatTime: _formatTime, codeToKey: _codeToKey, ...serializable } = result;
+        window.localStorage.setItem("keyfinder-last-analysis", JSON.stringify({ fileName: selected.name, analysis: serializable }));
+      } catch { /* Keep the live result even when browser storage is unavailable. */ }
       setStatus("ready");
     } catch (err) {
       setError(err.message || "Analysis failed.");
@@ -87,8 +104,10 @@ function HomePage() {
     }
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     setFile(null);
+    setFileName("");
     setAudioUrl(null);
     setAnalysis(null);
+    window.localStorage.removeItem("keyfinder-last-analysis");
     setStatus("idle");
     setProgress(0);
     setError(null);
@@ -144,22 +163,6 @@ function HomePage() {
   const isReady = status === "ready" && analysis;
   const scrubProgress = duration ? currentTime / duration : 0;
 
-  useEffect(() => {
-    const nodes = workspaceItems.map(item => document.getElementById(item.id)).filter(Boolean);
-    if (!nodes.length) return;
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting).sort((a,b) => b.intersectionRatio-a.intersectionRatio)[0];
-      if (visible) setActiveSection(visible.target.id);
-    }, { rootMargin: "-18% 0px -65% 0px", threshold: [0,0.15,0.35,0.6] });
-    nodes.forEach(node => observer.observe(node));
-    return () => observer.disconnect();
-  }, [status]);
-
-  const navigateTo = id => {
-    setActiveSection(id);
-    document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});
-  };
-
   return (
     <div className="min-h-screen bg-background bg-grid">
       {/* Top studio bar */}
@@ -174,7 +177,7 @@ function HomePage() {
               <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Studio tools</p>
             </div>
           </div>
-          <nav aria-label="Main navigation" className="mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">{workspaceItems.map(({label,id,icon:Icon}) => <button key={id} type="button" onClick={()=>navigateTo(id)} aria-current={activeSection===id?"page":undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all ${activeSection===id?"bg-primary/10 text-primary shadow-sm":"text-muted-foreground hover:bg-secondary hover:text-foreground"} disabled:cursor-not-allowed disabled:opacity-35`}><Icon className="h-3.5 w-3.5"/>{label}</button>)}</nav>
+          <nav aria-label="Main navigation" className="mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">{workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "bg-primary/10 text-primary shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Icon className="h-3.5 w-3.5"/>{label}</Link>)}</nav>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -203,56 +206,45 @@ function HomePage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border/80 bg-card/75 p-1 shadow-sm xl:hidden">{workspaceItems.map(({label,id,icon:Icon})=><button key={id} type="button" onClick={()=>navigateTo(id)} aria-current={activeSection===id?"page":undefined} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all ${activeSection===id?"bg-primary/10 text-primary":"text-muted-foreground hover:bg-secondary hover:text-foreground"} disabled:cursor-not-allowed disabled:opacity-35`}><Icon className="h-3.5 w-3.5"/>{label}</button>)}</nav>
-        {/* Analyzer workspace: one stable anchor for both the empty and analyzed states. */}
-        <section id="analyzer" className="scroll-mt-28">
-        {/* Hero stage */}
-        {status === "idle" || status === "error" ? (
-          <UploadZone onFile={handleFile} error={error} />
-        ) : isLoading ? (
-          <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-border bg-card/40 p-10 text-center">
-            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <p className="mt-5 font-display text-xl font-semibold">Analyzing audio…</p>
-            <p className="mt-1 text-sm text-muted-foreground">{file?.name}</p>
-            <div className="mt-6 h-1.5 w-64 overflow-hidden rounded-full bg-background">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all"
-                style={{ width: `${Math.round(progress * 100)}%` }}
-              />
+        <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border/80 bg-card/75 p-1 shadow-sm xl:hidden">{workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Icon className="h-3.5 w-3.5"/>{label}</Link>)}</nav>
+        {page === "dashboard" && (
+          <section className="space-y-8">
+            <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card/70 p-6 shadow-sm sm:p-10">
+              <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Your music analysis workspace</p>
+              <h1 className="mt-3 max-w-2xl font-display text-3xl font-bold tracking-tight sm:text-5xl">Know your track.<br/><span className="text-primary">Own your mix.</span></h1>
+              <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">Find musical keys, BPM and harmonic matches, then organize your tracks and prepare cleaner DJ sets — all inside your browser.</p>
+              <div className="mt-6 flex flex-wrap gap-3"><Link to="/analyzer" className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"><AudioWaveform className="h-4 w-4"/> Open analyzer <ArrowUpRight className="h-4 w-4"/></Link><Link to="/dj-tools" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/70 px-5 py-3 text-sm font-medium hover:border-primary/40">Explore DJ tools</Link></div>
+              {analysis && <div className="mt-6 inline-flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background/70 px-4 py-3 text-sm"><span className="text-muted-foreground">Last analyzed</span><strong>{fileName || "Your track"}</strong><span className="font-mono text-primary">{analysis.keyName} · {analysis.camelot.code} · {analysis.bpm || "—"} BPM</span></div>}
             </div>
-            <p className="mt-2 font-mono text-xs text-muted-foreground">{Math.round(progress * 100)}%</p>
-          </div>
-        ) : isReady ? (
-          <KeyHero analysis={analysis} fileName={file?.name} />
-        ) : null}
-
-        {/* Main grid */}
-        {isReady && (
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.85fr_1fr]">
-            <div className="space-y-6">
-              <WaveformBar
-                peaks={analysis.peaks}
-                progress={scrubProgress}
-                isPlaying={isPlaying}
-                currentTime={currentTime}
-                duration={duration || analysis.duration}
-                formatTime={analysis.formatTime}
-                onToggle={togglePlay}
-                onSeek={seek}
-              />
-              <ChromaVisualizer chroma={analysis.chroma} />
-              <SpectrumAnalyzer spectrum={analysis.spectrum} levels={analysis.levels} />
+            <div><div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-xs uppercase tracking-[0.18em] text-primary">Studio modules</p><h2 className="mt-1 font-display text-2xl font-semibold">Everything in one place</h2></div><span className="text-xs text-muted-foreground">Choose a workspace to open it</span></div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  {to:"/analyzer",title:"Key & BPM Analyzer",desc:"Upload a track to detect its musical key, tempo, confidence, waveform, chroma and spectrum.",icon:AudioWaveform,tag:"Core tool"},
+                  {to:"/dj-tools",title:"DJ & Harmonic Tools",desc:"Explore the Camelot wheel, compare a second track and calculate tempo or pitch changes.",icon:SlidersHorizontal,tag:"Mix preparation"},
+                  {to:"/batch",title:"Batch Analysis",desc:"Analyze up to 20 audio files in one workflow and export results as JSON or CSV.",icon:Layers3,tag:"Multi-track"},
+                  {to:"/library",title:"Track Library",desc:"Search, save, import and export your analyzed track metadata on this device.",icon:FolderHeart,tag:"Collection"},
+                  {to:"/settings",title:"Settings & Privacy",desc:"Choose your theme, manage library preferences and review local storage behavior.",icon:Settings2,tag:"Preferences"},
+                ].map(({to,title,desc,icon:Icon,tag})=><Link key={to} to={to} className="group rounded-xl border border-border/80 bg-card/70 p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex items-center justify-between"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Icon className="h-5 w-5"/></span><span className="text-[10px] uppercase tracking-wider text-muted-foreground">{tag}</span></div><h3 className="mt-4 font-display text-lg font-semibold">{title}</h3><p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">{desc}</p><span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">Open workspace <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"/></span></Link>)}
+              </div>
             </div>
-            <div className="space-y-6">
-              <CamelotCard analysis={analysis} />
-              <FileSpecs analysis={analysis} />
-            </div>
-          </div>
+            <div className="grid gap-4 md:grid-cols-3"><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">Private by design</p><p className="mt-1 font-semibold">100% in-browser analysis</p></div><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">Supported workflows</p><p className="mt-1 font-semibold">Single track + batch analysis</p></div><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">For DJs & producers</p><p className="mt-1 font-semibold">Key, Camelot, BPM & harmonic mix</p></div></div>
+          </section>
         )}
-        </section>
 
-        <ToolkitPanel analysis={isReady ? analysis : null} file={file} theme={theme} onThemeToggle={toggleTheme} />
+        {page === "analyzer" && (
+          <section id="analyzer" className="space-y-6">
+            <div><p className="text-xs uppercase tracking-[0.18em] text-primary">Single-track workspace</p><h1 className="mt-1 font-display text-2xl font-semibold">Key & BPM Analyzer</h1><p className="mt-1 text-sm text-muted-foreground">Drop in a track to detect its key, tempo and harmonic information.</p></div>
+            {status === "idle" || status === "error" ? <UploadZone onFile={handleFile} error={error}/> : isLoading ? (
+              <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-border bg-card/40 p-10 text-center"><Loader2 className="h-10 w-10 animate-spin text-primary"/><p className="mt-5 font-display text-xl font-semibold">Analyzing audio…</p><p className="mt-1 text-sm text-muted-foreground">{fileName || file?.name}</p><div className="mt-6 h-1.5 w-64 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all" style={{width:`${Math.round(progress*100)}%`}}/></div><p className="mt-2 font-mono text-xs text-muted-foreground">{Math.round(progress*100)}%</p></div>
+            ) : isReady ? (
+              <><KeyHero analysis={analysis} fileName={fileName || file?.name}/><div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.85fr_1fr]"><div className="space-y-6">{audioUrl ? <WaveformBar peaks={analysis.peaks} progress={scrubProgress} isPlaying={isPlaying} currentTime={currentTime} duration={duration || analysis.duration} formatTime={analysis.formatTime} onToggle={togglePlay} onSeek={seek}/> : <div className="rounded-xl border border-border bg-card/50 p-4 text-sm text-muted-foreground">Your previous analysis is restored. Re-upload the audio file to enable waveform playback after refreshing or returning to this page.</div>}<ChromaVisualizer chroma={analysis.chroma}/><SpectrumAnalyzer spectrum={analysis.spectrum} levels={analysis.levels}/></div><div className="space-y-6"><CamelotCard analysis={analysis}/><FileSpecs analysis={analysis}/></div></div></>
+            ) : null}
+            {isReady && <div className="flex flex-wrap gap-3"><Link to="/library" className="rounded-lg border border-border px-4 py-2 text-sm hover:border-primary/40">Save or manage in Library</Link><button type="button" onClick={reset} className="rounded-lg border border-border px-4 py-2 text-sm hover:border-primary/40">Analyze another track</button></div>}
+          </section>
+        )}
 
+        {toolId && <ToolkitPanel analysis={analysis} file={file || (fileName ? {name:fileName} : null)} theme={theme} onThemeToggle={toggleTheme} activeTool={toolId}/>}
         <footer className="mt-12 text-center text-xs text-muted-foreground">
           KeyFinder runs entirely on your device using the Web Audio API. No files leave your browser.
         </footer>
