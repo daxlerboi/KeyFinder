@@ -1,33 +1,136 @@
 # KeyFinder
 
-A browser-based music analysis tool that estimates a song's musical key and mode, with Camelot notation, confidence, BPM, waveform playback, and a 12-note chroma profile.
+<p align="center">
+  <strong>Find the musical key of a track — right in your browser.</strong><br />
+  Analyze audio, explore its key and mode, check Camelot compatibility, and inspect its chroma profile.
+</p>
+
+<p align="center">
+  <a href="https://github.com/daxlerboi/KeyFinder"><img src="https://img.shields.io/badge/Project-KeyFinder-7c3aed?style=for-the-badge" alt="KeyFinder project" /></a>
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
+  <img src="https://img.shields.io/badge/JavaScript-ESM-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/Audio-Web_Audio_API-0A7B83?style=for-the-badge" alt="Web Audio API" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Analysis-Client--side-16A34A?style=flat-square" alt="Client-side analysis" />
+  <img src="https://img.shields.io/badge/API_Key-Not_required-16A34A?style=flat-square" alt="No API key required" />
+  <img src="https://img.shields.io/badge/License-Not_specified-lightgrey?style=flat-square" alt="License not specified" />
+</p>
+
+---
+
+## Overview
+
+**KeyFinder** is a browser-based music analysis application that estimates the musical key and mode of an audio track. It is designed for music producers, DJs, remixers, and anyone who wants a quick starting point for harmonic analysis.
+
+Select or drop an audio file into the app to inspect its estimated key, Camelot notation, confidence score, BPM estimate, waveform, and 12-note chroma profile. Audio analysis runs locally in the browser; the selected audio is not uploaded to a remote analysis service.
 
 ## Features
-- Drag-and-drop or file-picker audio upload.
-- Local Web Audio API and FFT-based chroma extraction.
-- Major/minor key estimation using Krumhansl–Schmuckler profiles.
-- Confidence estimate, Camelot code, compatible keys, BPM estimate and chroma visualization.
-- Waveform playback controls.
-- No API key or remote audio upload required for analysis.
 
-## Stack
-React 19, TanStack Start, JavaScript, Vite, Cloudflare Workers tooling, Web Audio API, Tailwind CSS, Radix UI, shadcn/ui, Lucide icons, and Base44 SDK.
+- **Audio import** — choose an audio file or drag and drop it into the application.
+- **Musical key detection** — estimate the track's key and major/minor mode.
+- **Chroma analysis** — inspect the relative strength of the 12 pitch classes.
+- **Camelot notation** — view the detected key in Camelot format for DJ harmonic-mixing workflows.
+- **Harmonic compatibility** — see related keys that may work for harmonic transitions.
+- **Confidence estimate** — get an indication of how strongly the analysis supports the predicted key.
+- **BPM estimation** — get an estimated tempo, with the usual possibility of half-time or double-time readings.
+- **Waveform and playback** — view the audio waveform and listen while reviewing the analysis.
 
-## Local development
+## How it works
+
+KeyFinder uses browser audio-processing capabilities to analyze the selected track. Its analysis pipeline uses the Web Audio API and frequency-domain information to derive pitch-class/chroma data, then compares the resulting profile against major and minor key profiles using the **Krumhansl–Schmuckler** approach.
+
+The resulting key, mode, confidence, and Camelot value are estimates—not a guarantee of the track's definitive musical key.
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| UI | React 19 |
+| Application framework | TanStack Start |
+| Language | JavaScript (ES modules) |
+| Build tooling | Vite |
+| Audio processing | Web Audio API, FFT-based analysis |
+| Styling | Tailwind CSS |
+| UI components | Radix UI and Lucide icons |
+| Platform integration | Base44 SDK and Vite plugin |
+| Deployment tooling | Cloudflare Vite plugin and Wrangler |
+
+## Getting started
+
+### Prerequisites
+
+- Node.js (use a current version compatible with the dependencies in `package.json`)
+- npm
+
+### Install dependencies
+
 ```bash
+git clone https://github.com/daxlerboi/KeyFinder.git
+cd KeyFinder
 npm install
+```
+
+### Start the development server
+
+```bash
 npm run dev
 ```
-For Base44-connected development, install the Base44 CLI, then run `base44 login`, `base44 link`, and `base44 dev`.
 
-## Build
+Follow the local URL printed by Vite in your terminal.
+
+### Build for production
+
 ```bash
 npm run build
+```
+
+### Run lint checks
+
+```bash
 npm run lint
 ```
 
-## Accuracy
-Key and BPM are estimates. Short clips, percussion-heavy tracks, noisy mixes, modal music, key changes, and ambiguous harmony can reduce accuracy. BPM may be interpreted at half-time or double-time.
+## Environment configuration
+
+The current core audio-analysis workflow does not require API keys or environment variables.
+
+- `.env.example` is the safe template for documenting future environment variables.
+- Create a local `.env` only if you add a feature that needs configuration.
+- Never commit real API keys, tokens, credentials, or local `.env` files.
+
+## Project structure
+
+This repository contains the application source, UI components, audio-analysis logic, styling, and project configuration. The generated TanStack route tree and local build artifacts are excluded through `.gitignore`.
+
+## Accuracy and limitations
+
+Key and tempo detection are inherently approximate. Results can be affected by:
+
+- Very short audio excerpts.
+- Percussion-heavy or atonal material.
+- Dense arrangements, distortion, and background noise.
+- Modal harmony, key changes, or tracks that blend multiple tonal centres.
+- Strong bass notes or melodies that emphasize notes outside the main chord progression.
+
+BPM estimators may report half-time or double-time values. Treat the output as a useful analytical starting point and verify it by ear or with another tool when precision matters.
 
 ## Privacy
-The key-detection routine analyzes the selected audio locally in the browser; it does not upload the audio file.
+
+Audio selected for the core analysis is processed in the browser and is not uploaded to a remote audio-analysis service. As with any web application, network requests may still occur for application assets or platform functionality.
+
+## Contributing
+
+Bug reports, feature ideas, and improvements are welcome. When proposing changes to the audio-analysis algorithm, include example tracks or test cases where possible so that results can be compared.
+
+## License
+
+No license has been specified for this repository yet. Unless a license is added, the source remains subject to the default copyright rules; reuse and redistribution are not automatically granted.
+
+---
+
+<p align="center">
+  Built for music discovery, harmonic mixing, and the producer workflow.
+</p>
