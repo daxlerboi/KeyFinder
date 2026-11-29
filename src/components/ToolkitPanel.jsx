@@ -48,7 +48,7 @@ function readLibrary() {
   if (typeof window === "undefined") return [];
   try {
     const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(value) ? value.filter((row) => row && typeof row.name === "string") : [];
+    return Array.isArray(value) ? value.filter((row) => row && typeof row.name === "string").map((row, index) => ({...row, id: row.id || `legacy-${index}-${row.name}`})) : [];
   } catch { return []; }
 }
 export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = () => {} }) {
@@ -82,9 +82,15 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
   }, [analysis]);
 
   function persistLibrary(next) {
-    setLibrary(next);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
-    catch { setLibraryNotice("Could not save: browser storage may be full or unavailable."); }
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setLibrary(next);
+      setLibraryNotice("");
+      return true;
+    } catch {
+      setLibraryNotice("Could not save: browser storage may be full or unavailable.");
+      return false;
+    }
   }
   function saveCurrent() {
     if (!analysis) return;
