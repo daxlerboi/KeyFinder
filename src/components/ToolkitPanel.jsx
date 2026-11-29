@@ -40,6 +40,10 @@ function downloadBlob(content, type, filename) {
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function readConfirmDelete() {
+  if (typeof window === "undefined") return true;
+  return window.localStorage.getItem("keyfinder-confirm-delete") !== "false";
+}
 function readLibrary() {
   if (typeof window === "undefined") return [];
   try {
@@ -60,7 +64,7 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
   const [selectedWheel, setSelectedWheel] = useState(null);
   const [savedNotice, setSavedNotice] = useState(false);
   const [libraryNotice, setLibraryNotice] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(readConfirmDelete);
   const [showImport, setShowImport] = useState(false);
   const inputRef = useRef(null);
   const secondRef = useRef(null);
@@ -146,6 +150,14 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
     }
     setBatchBusy(false); setBatchProgress("");
   }
+  function saveBatchToLibrary() {
+    const validRows = batch.filter((row) => !row.error);
+    if (!validRows.length) return;
+    const entries = validRows.map((row) => ({id: String(Date.now()) + "-" + Math.random().toString(16).slice(2), name: row.name, key: row.key, camelot: row.camelot, bpm: row.bpm, confidence: row.confidence, duration: row.duration, savedAt: new Date().toISOString()}));
+    const merged = [...entries, ...library.filter((old) => !entries.some((entry) => entry.name.toLowerCase() === old.name.toLowerCase()))].slice(0, 200);
+    persistLibrary(merged);
+    setLibraryNotice("Added " + entries.length + " batch track(s) to your library.");
+  }
   function exportBatch() {
     if (!batch.length) return;
     downloadBlob(JSON.stringify(batch, null, 2), "application/json", "keyfinder-batch-analysis.json");
@@ -211,7 +223,7 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
         <input ref={inputRef} type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" className="hidden" onChange={(e) => {analyzeBatch(e.target.files);e.target.value="";}}/>
         <button type="button" onClick={() => inputRef.current?.click()} disabled={batchBusy} className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-background/60 px-3 py-4 text-sm hover:border-primary/60 disabled:opacity-50">{batchBusy ? <Loader2 className="h-4 w-4 animate-spin"/> : <Plus className="h-4 w-4"/>}{batchBusy ? "Processing batch…" : "Select multiple audio files"}</button>
         {batchProgress && <p aria-live="polite" className="mt-2 truncate text-xs text-primary">{batchProgress}</p>}
-        {batch.length > 0 && <><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-medium">{batch.length} / up to 20 results</p><div className="flex gap-2"><button type="button" onClick={exportBatch} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><FileJson className="h-3.5 w-3.5"/> JSON</button><button type="button" onClick={exportBatchCsv} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><Download className="h-3.5 w-3.5"/> CSV</button><button type="button" onClick={() => setBatch([])} disabled={batchBusy} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Clear</button></div></div><div className="max-h-72 overflow-auto rounded-lg border border-border"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-secondary text-muted-foreground"><tr><th className="p-2">Track</th><th className="p-2">Key</th><th className="p-2">Camelot</th><th className="p-2">BPM</th><th className="p-2">Confidence</th></tr></thead><tbody>{batch.map((row,i) => <tr key={row.name + i} className="border-t border-border"><td className="max-w-[180px] truncate p-2">{row.name}</td><td className="p-2">{row.error ? "Error" : row.key}</td><td className="p-2 font-mono text-primary">{row.camelot || "—"}</td><td className="p-2">{row.bpm || "—"}</td><td className="p-2">{row.confidence == null ? "—" : row.confidence + "%"}</td></tr>)}</tbody></table></div></>}
+        {batch.length > 0 && <><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-medium">{batch.length} / up to 20 results</p><div className="flex gap-2"><button type="button" onClick={saveBatchToLibrary} disabled={!batch.some((row) => !row.error)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><BookmarkPlus className="h-3.5 w-3.5"/> Save results</button><button type="button" onClick={exportBatch} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><FileJson className="h-3.5 w-3.5"/> JSON</button><button type="button" onClick={exportBatchCsv} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><Download className="h-3.5 w-3.5"/> CSV</button><button type="button" onClick={() => setBatch([])} disabled={batchBusy} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Clear</button></div></div><div className="max-h-72 overflow-auto rounded-lg border border-border"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-secondary text-muted-foreground"><tr><th className="p-2">Track</th><th className="p-2">Key</th><th className="p-2">Camelot</th><th className="p-2">BPM</th><th className="p-2">Confidence</th></tr></thead><tbody>{batch.map((row,i) => <tr key={row.name + i} className="border-t border-border"><td className="max-w-[180px] truncate p-2">{row.name}</td><td className="p-2">{row.error ? "Error" : row.key}</td><td className="p-2 font-mono text-primary">{row.camelot || "—"}</td><td className="p-2">{row.bpm || "—"}</td><td className="p-2">{row.confidence == null ? "—" : row.confidence + "%"}</td></tr>)}</tbody></table></div></>}
       </Panel>
     </section>
 
@@ -234,7 +246,7 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
           <p className="mt-3 text-xs text-muted-foreground">Current theme: {theme === "dark" ? "Dark" : "Light"}</p>
         </Panel>
         <Panel title="Library preferences" icon={Library}>
-          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(e) => setConfirmDelete(e.target.checked)} className="h-4 w-4 accent-primary"/> Ask before removing a saved track</label>
+          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(e) => {setConfirmDelete(e.target.checked);window.localStorage.setItem("keyfinder-confirm-delete",String(e.target.checked));}} className="h-4 w-4 accent-primary"/> Ask before removing a saved track</label>
           <p className="mt-2 text-xs text-muted-foreground">This confirmation preference applies to individual removals. Clearing the entire library always asks first.</p>
           <button type="button" onClick={clearLibrary} disabled={!library.length} className="mt-4 inline-flex items-center gap-2 rounded-md border border-destructive/40 px-3 py-2 text-xs text-destructive hover:bg-destructive/10 disabled:opacity-40"><Trash2 className="h-3.5 w-3.5"/> Clear all saved tracks ({library.length})</button>
         </Panel>
