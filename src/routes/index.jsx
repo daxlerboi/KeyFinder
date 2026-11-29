@@ -7,7 +7,7 @@ import { WaveformBar } from "@/components/WaveformBar";
 import { ChromaVisualizer } from "@/components/ChromaVisualizer";
 import { CamelotCard } from "@/components/CamelotCard";
 import { FileSpecs } from "@/components/FileSpecs";
-import { KeyRound, RotateCcw, ShieldCheck, Loader2 } from "lucide-react";
+import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,8 +33,23 @@ function HomePage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [theme, setTheme] = useState("dark");
 
   const audioRef = useRef(null);
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("keyfinder-theme");
+    const initialTheme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+    setTheme(initialTheme);
+    document.documentElement.classList.toggle("dark", initialTheme === "dark");
+  }, []);
+
+  const toggleTheme = () => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    document.documentElement.classList.toggle("dark", nextTheme === "dark");
+    window.localStorage.setItem("keyfinder-theme", nextTheme);
+  };
 
   const handleFile = useCallback(async (selected) => {
     setError(null);
@@ -139,7 +154,16 @@ function HomePage() {
               <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Browser key analysis</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card/70 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs text-muted-foreground sm:inline-flex">
               <ShieldCheck className="h-3.5 w-3.5 text-primary" />
               100% In-Browser Analysis
@@ -165,9 +189,7 @@ function HomePage() {
           <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-border bg-card/40 p-10 text-center">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="mt-5 font-display text-xl font-semibold">Analyzing audio…</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {file?.name}
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">{file?.name}</p>
             <div className="mt-6 h-1.5 w-64 overflow-hidden rounded-full bg-background">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all"
