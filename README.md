@@ -55,7 +55,7 @@ The analyzer now includes a first set of producer and DJ workflows:
 - **Two-track compatibility check** — analyze a second audio file locally and compare Camelot compatibility and BPM.
 - **Batch analysis** — process up to 20 selected tracks sequentially and export key, Camelot, BPM, confidence, and duration as JSON.
 - **Local track library** — save analysis metadata in browser storage, search it, remove entries, and export the library as JSON. Audio files themselves are not stored.
-- **Tempo and transposition calculator** — manually correct the displayed tempo, inspect half/double-time readings, and calculate semitone/cents changes to a target key.
+- **Tempo and transposition calculator** — adjust an editable tempo reference, inspect half/double-time readings, and calculate semitone/cents changes to a target key.
 - **Light and dark themes** — switch themes from the header; the preference is remembered in the browser.
 
 All of these features use the existing in-browser analysis pipeline. The compatibility result is a Camelot-rule suggestion, not a guarantee that two arrangements will blend well. Key and BPM estimates should be treated as analysis aids and checked by ear.
