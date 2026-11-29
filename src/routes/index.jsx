@@ -204,6 +204,8 @@ function HomePage() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border/80 bg-card/75 p-1 shadow-sm xl:hidden">{workspaceItems.map(({label,id,icon:Icon})=><button key={id} type="button" onClick={()=>navigateTo(id)} aria-current={activeSection===id?"page":undefined} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all ${activeSection===id?"bg-primary/10 text-primary":"text-muted-foreground hover:bg-secondary hover:text-foreground"} disabled:cursor-not-allowed disabled:opacity-35`}><Icon className="h-3.5 w-3.5"/>{label}</button>)}</nav>
+        {/* Analyzer workspace: one stable anchor for both the empty and analyzed states. */}
+        <section id="analyzer" className="scroll-mt-28">
         {/* Hero stage */}
         {status === "idle" || status === "error" ? (
           <UploadZone onFile={handleFile} error={error} />
@@ -226,7 +228,6 @@ function HomePage() {
 
         {/* Main grid */}
         {isReady && (
-          <section id="analyzer" className="scroll-mt-28">
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.85fr_1fr]">
             <div className="space-y-6">
               <WaveformBar
@@ -247,8 +248,8 @@ function HomePage() {
               <FileSpecs analysis={analysis} />
             </div>
           </div>
-          </section>
         )}
+        </section>
 
         <ToolkitPanel analysis={isReady ? analysis : null} file={file} theme={theme} onThemeToggle={toggleTheme} />
 
