@@ -140,6 +140,10 @@ function HomePage() {
     setCurrentTime(a.currentTime);
   }
 
+  const isLoading = status === "loading";
+  const isReady = status === "ready" && analysis;
+  const scrubProgress = duration ? currentTime / duration : 0;
+
   useEffect(() => {
     if (!isReady) return;
     const nodes = workspaceItems.map(item => document.getElementById(item.id)).filter(Boolean);
@@ -157,10 +161,6 @@ function HomePage() {
     setActiveSection(id);
     document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});
   };
-
-  const isLoading = status === "loading";
-  const isReady = status === "ready" && analysis;
-  const scrubProgress = duration ? currentTime / duration : 0;
 
   return (
     <div className="min-h-screen bg-background bg-grid">
