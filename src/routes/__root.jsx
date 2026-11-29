@@ -1,8 +1,8 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
-import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
-import { NotFound } from "@/components/NotFound";
-import { Toaster } from "@/components/ui/sonner";
-import appCss from "@/index.css?url";
+import { DefaultCatchBoundary } from "../components/DefaultCatchBoundary";
+import { NotFound } from "../components/NotFound";
+import { Toaster } from "../components/ui/sonner";
+import appCss from "../index.css?url";
 
 export const Route = createRootRoute({
   head: () => ({
