@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { analyzeAudioFile, NOTE_NAMES } from "@/lib/audioAnalysis";
-import { AudioLines, BookmarkPlus, Check, ChevronRight, Download, GitCompareArrows, Library, Loader2, Music2, Plus, RotateCcw, Search, Upload } from "lucide-react";
+import { AudioLines, BookmarkPlus, Download, GitCompareArrows, Library, Loader2, Music2, Plus, RotateCcw, Search, Upload } from "lucide-react";
 
 const STORAGE_KEY = "keyfinder-library-v1";
 const CAMELOT = {
@@ -125,12 +125,12 @@ export function ToolkitPanel({ analysis, file }) {
 
       <Panel title="Tempo & pitch shift calculator" icon={RotateCcw}>
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-xs text-muted-foreground">Detected BPM<input type="number" min="1" max="400" step="0.1" value={manualBpm} onChange={e=>setManualBpm(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground"/></label>
+          <label className="text-xs text-muted-foreground">Editable BPM reference<input type="number" min="1" max="400" step="0.1" value={manualBpm} onChange={e=>setManualBpm(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground"/></label>
           <div className="text-xs text-muted-foreground">Tempo interpretations<div className="mt-1 grid grid-cols-3 gap-1">{[0.5,1,2].map(f=><div key={f} className="rounded-md border border-border bg-background p-2 text-center"><b className="block text-sm text-foreground">{bpm>0?fmt(bpm*f):"—"}</b><span>{f===.5?"Half":f===2?"Double":"Original"}</span></div>)}</div></div>
         </div>
         <label className="mt-4 block text-xs text-muted-foreground">Transpose to key<select value={targetKey} onChange={e=>setTargetKey(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">{NOTE_NAMES.flatMap(n=>[`${n} Major`,`${n} Minor`]).map(k=><option key={k}>{k}</option>)}</select></label>
         <div className="mt-3 rounded-md bg-background/70 p-3"><p className="text-xs text-muted-foreground">Pitch shift from {analysis.keyName}</p><p className="mt-1 font-display text-2xl font-semibold text-primary">{semitones===null?"—":`${semitones>0?"+":""}${semitones} semitones`}</p><p className="text-xs text-muted-foreground">{pitch===null?"Choose a valid target key":`Playback ratio ${pitch.toFixed(4)}× · ${(semitones*100).toFixed(0)} cents`}</p></div>
-        <p className="mt-2 text-[11px] text-muted-foreground">This calculates the transposition; it does not alter or export the audio file.</p>
+        <p className="mt-2 text-[11px] text-muted-foreground">The BPM field is a manual reference for half/double-time calculations. This calculates transposition; it does not alter or export audio.</p>
       </Panel>
 
       <Panel title="Batch analysis · up to 20 files" icon={AudioLines}>
