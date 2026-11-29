@@ -7,7 +7,7 @@ function formatDb(value) {
 export function SpectrumAnalyzer({ spectrum = [], levels }) {
   const bins = spectrum.length ? spectrum : [];
   return (
-    <section className="rounded-lg border border-border bg-card/60 p-4">
+    <section className="group rounded-2xl border border-border/80 bg-card/75 p-4 shadow-sm transition-all hover:border-primary/25 hover:shadow-lg hover:shadow-black/5 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-primary" />
@@ -15,11 +15,11 @@ export function SpectrumAnalyzer({ spectrum = [], levels }) {
         </div>
         <span className="text-[10px] text-muted-foreground">Log frequency · relative level</span>
       </div>
-      <div className="flex h-36 items-end gap-[3px]" role="img" aria-label="Average frequency spectrum from low to high frequencies">
+      <div className="flex h-40 items-end gap-[3px] rounded-lg border border-border/50 bg-background/40 px-2 pt-3" role="img" aria-label="Average frequency spectrum from low to high frequencies">
         {bins.map((bin, index) => (
           <div key={index} className="group relative flex h-full flex-1 items-end" title={`${bin.frequency} Hz · ${(bin.magnitude * 100).toFixed(0)}%`}>
             <div
-              className="w-full rounded-t-sm bg-gradient-to-t from-primary/50 to-primary transition-all"
+              className="w-full rounded-t-sm bg-gradient-to-t from-primary/45 to-primary transition-all duration-200 group-hover:brightness-110"
               style={{ height: `${Math.max(2, bin.magnitude * 100)}%` }}
             />
           </div>
