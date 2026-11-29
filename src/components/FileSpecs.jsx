@@ -8,9 +8,9 @@ export function FileSpecs({ analysis }) {
     { icon: FileAudio, label: "Format", value: analysis.format },
   ];
   return (
-    <div className="rounded-lg border border-border bg-card/60 p-5">
-      <h3 className="mb-4 text-xs uppercase tracking-[0.2em] text-muted-foreground">File specs</h3>
-      <dl className="space-y-3">
+    <div className="rounded-2xl border border-border/80 bg-card/75 p-5 shadow-sm transition-all hover:border-primary/25 hover:shadow-lg hover:shadow-black/5">
+      <div className="mb-4 flex items-center justify-between"><h3 className="text-sm font-semibold">Track details</h3><span className="rounded-md bg-secondary px-2 py-1 text-[10px] font-medium text-muted-foreground">Metadata</span></div>
+      <dl className="space-y-3.5">
         {rows.map((r) => (
           <div key={r.label} className="flex items-center justify-between text-sm">
             <dt className="flex items-center gap-2 text-muted-foreground">
