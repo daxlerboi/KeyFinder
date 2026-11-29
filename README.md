@@ -16,7 +16,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Analysis-Client--side-16A34A?style=flat-square" alt="Client-side analysis" />
   <img src="https://img.shields.io/badge/API_Key-Not_required-16A34A?style=flat-square" alt="No API key required" />
-  <img src="https://img.shields.io/badge/License-Not_specified-lightgrey?style=flat-square" alt="License not specified" />
 </p>
 
 ---
