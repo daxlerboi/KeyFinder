@@ -153,7 +153,7 @@ function HomePage() {
     }, { rootMargin: "-18% 0px -65% 0px", threshold: [0,0.15,0.35,0.6] });
     nodes.forEach(node => observer.observe(node));
     return () => observer.disconnect();
-  }, []);
+  }, [status]);
 
   const navigateTo = id => {
     setActiveSection(id);
