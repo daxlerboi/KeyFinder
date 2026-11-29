@@ -243,6 +243,62 @@ function detectBPM(mono, sampleRate) {
   return Math.round(bpm);
 }
 
+
+/**
+ * Build a compact logarithmic spectrum from evenly spaced frames.
+ * Values are relative magnitudes for visual comparison, not calibrated SPL.
+ */
+function computeSpectrum(mono, sampleRate) {
+  const N = 4096;
+  const window = hannWindow(N);
+  const re = new Float32Array(N);
+  const im = new Float32Array(N);
+  const bands = 48;
+  const minHz = 30;
+  const maxHz = Math.min(16000, sampleRate / 2);
+  const sums = new Array(bands).fill(0);
+  const frameCount = Math.min(32, Math.max(1, Math.floor(mono.length / N)));
+  let usedFrames = 0;
+
+  for (let frame = 0; frame < frameCount; frame++) {
+    const start = Math.floor((frame / Math.max(1, frameCount - 1)) * Math.max(0, mono.length - N));
+    for (let i = 0; i < N; i++) {
+      re[i] = (mono[start + i] || 0) * window[i];
+      im[i] = 0;
+    }
+    fft(re, im);
+    for (let band = 0; band < bands; band++) {
+      const fraction = band / (bands - 1);
+      const frequency = minHz * Math.pow(maxHz / minHz, fraction);
+      const bin = Math.max(1, Math.min(N / 2 - 1, Math.round((frequency * N) / sampleRate)));
+      sums[band] += Math.hypot(re[bin], im[bin]);
+    }
+    usedFrames++;
+  }
+
+  const peak = Math.max(...sums, 0.000001);
+  return sums.map((value, index) => ({
+    frequency: Math.round(minHz * Math.pow(maxHz / minHz, index / (bands - 1))),
+    magnitude: value / Math.max(1, usedFrames) / peak,
+  }));
+}
+
+function computeLevelMetrics(mono) {
+  let sumSquares = 0;
+  let peak = 0;
+  for (let i = 0; i < mono.length; i++) {
+    const value = Math.abs(mono[i]);
+    sumSquares += value * value;
+    if (value > peak) peak = value;
+  }
+  const rms = Math.sqrt(sumSquares / Math.max(1, mono.length));
+  return {
+    peakDbfs: peak > 0 ? 20 * Math.log10(peak) : -Infinity,
+    rmsDbfs: rms > 0 ? 20 * Math.log10(rms) : -Infinity,
+    crestFactorDb: peak > 0 && rms > 0 ? 20 * Math.log10(peak / rms) : null,
+  };
+}
+
 // Downsample the mono buffer into min/max peak pairs for waveform rendering.
 function computePeaks(mono, buckets) {
   const peaks = new Array(buckets);
@@ -302,6 +358,8 @@ export async function analyzeAudioFile(file, { onProgress } = {}) {
   const camelot = camelotCode(key.tonic, key.mode);
   const bpm = detectBPM(mono, audioBuffer.sampleRate);
   const peaks = computePeaks(mono, 600);
+  const spectrum = computeSpectrum(mono, audioBuffer.sampleRate);
+  const levels = computeLevelMetrics(mono);
   const normalizedChroma = chroma.map((v) => v / (Math.max(...chroma) || 1));
 
   return {
@@ -315,6 +373,8 @@ export async function analyzeAudioFile(file, { onProgress } = {}) {
     chromaRaw: chroma,
     bpm,
     peaks,
+    spectrum,
+    levels,
     duration: audioBuffer.duration,
     sampleRate: audioBuffer.sampleRate,
     channels: audioBuffer.numberOfChannels,
