@@ -37,10 +37,9 @@ function readCachedAnalysis() {
 export function HomePage({ page = "dashboard" }) {
   const [file, setFile] = useState(null);
   const [audioUrl, setAudioUrl] = useState(null);
-  const [cached] = useState(readCachedAnalysis);
-  const [analysis, setAnalysis] = useState(cached?.analysis || null);
-  const [fileName, setFileName] = useState(cached?.fileName || "");
-  const [status, setStatus] = useState(cached?.analysis ? "ready" : "idle"); // idle | loading | ready | error
+  const [analysis, setAnalysis] = useState(null);
+  const [fileName, setFileName] = useState("");
+  const [status, setStatus] = useState("idle"); // idle | loading | ready | error
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -51,6 +50,15 @@ export function HomePage({ page = "dashboard" }) {
   const toolId = ({ "dj-tools": "dj-tools", batch: "batch-analysis", library: "library", settings: "settings" })[page];
 
   const audioRef = useRef(null);
+
+  useEffect(() => {
+    const cached = readCachedAnalysis();
+    if (cached?.analysis) {
+      setAnalysis(cached.analysis);
+      setFileName(cached.fileName || "");
+      setStatus("ready");
+    }
+  }, []);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("keyfinder-theme");
