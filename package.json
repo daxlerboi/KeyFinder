@@ -95,5 +95,6 @@
   "engines": {
     "node": ">=20.19.0"
   },
-  "homepage": "https://key-finder-4ecj.vercel.app/"
+  "homepage": "https://key-finder-4ecj.vercel.app/",
+  "description": "Browser-based music key, BPM and Camelot analysis toolkit for producers and DJs."
 }
