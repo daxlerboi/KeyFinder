@@ -6,6 +6,42 @@
 
 @layer base {
   :root {
+    color-scheme: light;
+    --background: 220 20% 97%;
+    --foreground: 222 30% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 30% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 30% 12%;
+    --primary: 166 78% 32%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 16% 92%;
+    --secondary-foreground: 222 24% 18%;
+    --muted: 220 16% 93%;
+    --muted-foreground: 218 12% 42%;
+    --accent: 273 55% 48%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 15% 86%;
+    --input: 220 15% 86%;
+    --ring: 166 78% 32%;
+    --chart-1: 166 78% 32%;
+    --chart-2: 273 55% 48%;
+    --chart-3: 197 45% 42%;
+    --chart-4: 43 74% 45%;
+    --chart-5: 27 75% 52%;
+    --radius: 0.5rem;
+    --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --studio-accent: 166 78% 32%;
+    --studio-purple: 273 55% 48%;
+  }
+
+  .dark {
+    color-scheme: dark;
     --background: 223 24% 6%;
     --foreground: 210 39% 96%;
     --card: 225 29% 11%;
@@ -17,7 +53,7 @@
     --secondary: 225 29% 14%;
     --secondary-foreground: 210 39% 96%;
     --muted: 225 29% 14%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 16% 65%;
     --accent: 273 68% 59%;
     --accent-foreground: 210 39% 96%;
     --destructive: 0 84% 60%;
@@ -30,58 +66,30 @@
     --chart-3: 197 37% 50%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-    --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-    --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --studio-accent: 166 100% 50%;
     --studio-purple: 273 68% 59%;
   }
 
-  .dark {
-    --background: 223 24% 6%;
-    --foreground: 210 39% 96%;
-    --card: 225 29% 11%;
-    --card-foreground: 210 39% 96%;
-    --popover: 225 29% 11%;
-    --popover-foreground: 210 39% 96%;
-    --primary: 166 100% 50%;
-    --primary-foreground: 223 24% 6%;
-    --secondary: 225 29% 14%;
-    --secondary-foreground: 210 39% 96%;
-    --muted: 225 29% 14%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 273 68% 59%;
-    --accent-foreground: 210 39% 96%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 39% 96%;
-    --border: 225 27% 20%;
-    --input: 225 27% 20%;
-    --ring: 166 100% 50%;
-  }
-}
-
-@layer base {
   * {
     @apply border-border outline-ring/50;
   }
 
   body {
     @apply bg-background text-foreground font-body antialiased;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 }
 
 @layer utilities {
   .glow-accent {
-    box-shadow: 0 0 24px -4px hsl(var(--studio-accent) / 0.55), 0 0 60px -20px hsl(var(--studio-accent) / 0.4);
+    box-shadow: 0 0 24px -4px hsl(var(--studio-accent) / 0.35), 0 0 60px -20px hsl(var(--studio-accent) / 0.25);
   }
   .text-glow-accent {
-    text-shadow: 0 0 18px hsl(var(--studio-accent) / 0.45);
+    text-shadow: 0 0 18px hsl(var(--studio-accent) / 0.35);
   }
   .bg-grid {
-    background-image: linear-gradient(hsl(var(--border) / 0.4) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(var(--border) / 0.4) 1px, transparent 1px);
+    background-image: linear-gradient(hsl(var(--border) / 0.45) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.45) 1px, transparent 1px);
     background-size: 28px 28px;
   }
 }
