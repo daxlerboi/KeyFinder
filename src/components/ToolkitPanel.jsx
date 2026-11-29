@@ -184,7 +184,7 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
 
   return <div className="mt-8 space-y-8">
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs uppercase tracking-[0.2em] text-primary">Producer workspace</p><h2 className="mt-1 font-display text-2xl font-semibold">Tools & collection</h2><p className="mt-1 text-sm text-muted-foreground">Each section works independently where possible. Your files stay on this device.</p></div>
+      <div><p className="text-xs uppercase tracking-[0.2em] text-primary">Producer workspace</p><h1 className="mt-1 font-display text-2xl font-semibold">{({ "dj-tools": "DJ & harmonic tools", "batch-analysis": "Batch analysis", library: "Track library", settings: "Settings & privacy" })[activeTool] || "Tools & collection"}</h1><p className="mt-1 text-sm text-muted-foreground">Dedicated workspace · your files stay on this device.</p></div>
       {activeTool === "library" && <button type="button" onClick={saveCurrent} disabled={!analysis} className="inline-flex items-center gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-all hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-40"><BookmarkPlus className="h-4 w-4"/>{savedNotice ? "Saved to library" : "Save current track"}</button>}
     </div>
 
