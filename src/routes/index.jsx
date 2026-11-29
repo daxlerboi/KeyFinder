@@ -77,6 +77,7 @@ export function HomePage({ page = "dashboard" }) {
   const handleFile = useCallback(async (selected) => {
     setError(null);
     setAnalysis(null);
+    window.localStorage.removeItem("keyfinder-last-analysis");
     setStatus("loading");
     setProgress(0);
     setCurrentTime(0);
