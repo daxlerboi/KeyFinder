@@ -203,7 +203,7 @@ function HomePage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border/80 bg-card/75 p-1 shadow-sm xl:hidden">{workspaceItems.map(({label,id,icon:Icon})=><button key={id} type="button" onClick={()=>navigateTo(id)} disabled={!isReady && id!=="analyzer"} aria-current={activeSection===id?"page":undefined} title={!isReady && id!=="analyzer"?"Analyze a track to unlock this workspace":label} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all ${activeSection===id?"bg-primary/10 text-primary":"text-muted-foreground hover:bg-secondary hover:text-foreground"} disabled:cursor-not-allowed disabled:opacity-35`}><Icon className="h-3.5 w-3.5"/>{label}</button>)}</nav>
+        <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border/80 bg-card/75 p-1 shadow-sm xl:hidden">{workspaceItems.map(({label,id,icon:Icon})=><button key={id} type="button" onClick={()=>navigateTo(id)} aria-current={activeSection===id?"page":undefined} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all ${activeSection===id?"bg-primary/10 text-primary":"text-muted-foreground hover:bg-secondary hover:text-foreground"} disabled:cursor-not-allowed disabled:opacity-35`}><Icon className="h-3.5 w-3.5"/>{label}</button>)}</nav>
         {/* Hero stage */}
         {status === "idle" || status === "error" ? (
           <UploadZone onFile={handleFile} error={error} />
