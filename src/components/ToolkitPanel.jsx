@@ -102,7 +102,12 @@ export function ToolkitPanel({ analysis, file }) {
       <button onClick={saveCurrent} className="inline-flex items-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm font-medium text-primary hover:bg-primary/15"><BookmarkPlus className="h-4 w-4"/> Save to library</button>
     </div>
 
-    <div className="grid gap-6 lg:grid-cols-2">
+    <section id="dj-tools" className="scroll-mt-28 space-y-4">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <div><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Mixing workspace</p><h2 className="mt-1 font-display text-xl font-semibold">DJ tools</h2></div>
+        <span className="hidden text-xs text-muted-foreground sm:block">Harmonic mixing · tempo · pitch</span>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
       <Panel title="Interactive Camelot wheel" icon={Music2}>
         <p className="mb-3 text-xs text-muted-foreground">Current key is highlighted. Adjacent numbers and the relative key are harmonic-mix options.</p>
         <div className="mx-auto grid max-w-[390px] grid-cols-6 gap-2">
@@ -133,6 +138,15 @@ export function ToolkitPanel({ analysis, file }) {
         <p className="mt-2 text-[11px] text-muted-foreground">The BPM field is a manual reference for half/double-time calculations. This calculates transposition; it does not alter or export audio.</p>
       </Panel>
 
+      </div>
+    </section>
+
+    <section id="batch-analysis" className="scroll-mt-28 space-y-4">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <div><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Multi-track workflow</p><h2 className="mt-1 font-display text-xl font-semibold">Batch analysis</h2></div>
+        <span className="hidden text-xs text-muted-foreground sm:block">Up to 20 tracks per batch</span>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
       <Panel title="Batch analysis · up to 20 files" icon={AudioLines}>
         <p className="mb-3 text-xs text-muted-foreground">Analyze a folder of tracks locally, one file at a time. Results can be exported as JSON.</p>
         <input ref={inputRef} type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" className="hidden" onChange={e=>analyzeBatch(e.target.files)}/>
@@ -140,12 +154,19 @@ export function ToolkitPanel({ analysis, file }) {
         {batchProgress && <p className="mt-2 truncate text-xs text-primary">{batchProgress}</p>}
         {batch.length>0 && <><div className="mt-3 max-h-52 space-y-2 overflow-auto">{batch.map((r,i)=><div key={i} className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/50 p-2 text-xs"><span className="min-w-0 truncate">{r.name}</span><span className="shrink-0 font-mono text-primary">{r.error?"Error":`${r.camelot} · ${r.bpm||"—"} BPM`}</span></div>)}</div><button onClick={exportBatch} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-primary hover:underline"><Download className="h-3.5 w-3.5"/> Export batch JSON</button></>}
       </Panel>
-    </div>
+      </div>
+    </section>
 
+    <section id="library" className="scroll-mt-28 space-y-4">
+      <div className="border-b border-border pb-3">
+        <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Your collection</p>
+        <h2 className="mt-1 font-display text-xl font-semibold">Track library</h2>
+      </div>
     <Panel title="Local track library" icon={Library}>
       <div className="mb-3 flex flex-wrap items-center gap-2"><div className="relative min-w-[180px] flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search tracks, key, Camelot or BPM…" className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-sm"/></div><button onClick={exportLibrary} disabled={!library.length} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><Download className="h-3.5 w-3.5"/> Export</button></div>
       {filteredLibrary.length===0?<p className="py-6 text-center text-sm text-muted-foreground">{library.length?"No matching tracks.":"No saved tracks yet. Use “Save to library” after analyzing a track."}</p>:<div className="space-y-2">{filteredLibrary.map(t=><div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-medium">{t.name}</p><p className="text-xs text-muted-foreground">{t.key} · {t.duration?Math.round(t.duration/60)+" min":""}</p></div><div className="flex items-center gap-3"><span className="font-mono text-sm text-primary">{t.camelot}</span><span className="font-mono text-xs text-muted-foreground">{t.bpm||"—"} BPM</span><button onClick={()=>removeTrack(t.id)} aria-label={`Remove ${t.name}`} className="text-xs text-muted-foreground hover:text-destructive">Remove</button></div></div>)}</div>}
       <p className="mt-3 text-[11px] text-muted-foreground">Library stores analysis metadata in this browser only. Audio files are not copied or uploaded.</p>
     </Panel>
+    </section>
   </div>;
 }
