@@ -7,7 +7,7 @@ import { WaveformBar } from "@/components/WaveformBar";
 import { ChromaVisualizer } from "@/components/ChromaVisualizer";
 import { CamelotCard } from "@/components/CamelotCard";
 import { FileSpecs } from "@/components/FileSpecs";
-import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon } from "lucide-react";
+import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon, AudioWaveform, SlidersHorizontal, Library, Layers3 } from "lucide-react";
 import { ToolkitPanel } from "@/components/ToolkitPanel";
 import { SpectrumAnalyzer } from "@/components/SpectrumAnalyzer";
 
@@ -146,17 +146,20 @@ function HomePage() {
     <div className="min-h-screen bg-background bg-grid">
       {/* Top studio bar */}
       <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/40 bg-primary/10">
               <KeyRound className="h-5 w-5 text-primary" />
             </div>
             <div className="leading-none">
               <span className="font-display text-lg font-bold tracking-tight">KeyFinder</span>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Browser key analysis</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Studio tools</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
+          {isReady && <nav aria-label="Main navigation" className="mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">
+            {[{label:"Analyzer",href:"#analyzer",icon:AudioWaveform},{label:"DJ Tools",href:"#dj-tools",icon:SlidersHorizontal},{label:"Batch Analysis",href:"#batch-analysis",icon:Layers3},{label:"Library",href:"#library",icon:Library}].map(({label,href,icon:Icon}) => <a key={href} href={href} className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><Icon className="h-3.5 w-3.5"/>{label}</a>)}
+          </nav>}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={toggleTheme}
@@ -166,7 +169,7 @@ function HomePage() {
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs text-muted-foreground sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs text-muted-foreground 2xl:inline-flex">
               <ShieldCheck className="h-3.5 w-3.5 text-primary" />
               100% In-Browser Analysis
             </span>
@@ -183,7 +186,10 @@ function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        {isReady && <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-lg border border-border bg-card/70 p-1 xl:hidden">
+          {[{label:"Analyzer",href:"#analyzer",icon:AudioWaveform},{label:"DJ Tools",href:"#dj-tools",icon:SlidersHorizontal},{label:"Batch",href:"#batch-analysis",icon:Layers3},{label:"Library",href:"#library",icon:Library}].map(({label,href,icon:Icon}) => <a key={href} href={href} className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><Icon className="h-3.5 w-3.5"/>{label}</a>)}
+        </nav>}
         {/* Hero stage */}
         {status === "idle" || status === "error" ? (
           <UploadZone onFile={handleFile} error={error} />
@@ -206,6 +212,7 @@ function HomePage() {
 
         {/* Main grid */}
         {isReady && (
+          <section id="analyzer" className="scroll-mt-28">
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.85fr_1fr]">
             <div className="space-y-6">
               <WaveformBar
@@ -226,6 +233,7 @@ function HomePage() {
               <FileSpecs analysis={analysis} />
             </div>
           </div>
+          </section>
         )}
 
         {isReady && <ToolkitPanel analysis={analysis} file={file} />}
