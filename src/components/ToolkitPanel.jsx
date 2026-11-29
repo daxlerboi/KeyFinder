@@ -48,10 +48,10 @@ function readLibrary() {
   if (typeof window === "undefined") return [];
   try {
     const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(value) ? value.filter((row) => row && typeof row.name === "string") : [];
+    return Array.isArray(value) ? value.filter((row) => row && typeof row.name === "string").map((row, index) => ({...row, id: row.id || `legacy-${index}-${row.name}`})) : [];
   } catch { return []; }
 }
-export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = () => {} }) {
+export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = () => {}, activeTool = "all" }) {
   const [library, setLibrary] = useState(readLibrary);
   const [query, setQuery] = useState("");
   const [second, setSecond] = useState(null);
@@ -82,9 +82,15 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
   }, [analysis]);
 
   function persistLibrary(next) {
-    setLibrary(next);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
-    catch { setLibraryNotice("Could not save: browser storage may be full or unavailable."); }
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setLibrary(next);
+      setLibraryNotice("");
+      return true;
+    } catch {
+      setLibraryNotice("Could not save: browser storage may be full or unavailable.");
+      return false;
+    }
   }
   function saveCurrent() {
     if (!analysis) return;
@@ -178,13 +184,14 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
 
   return <div className="mt-8 space-y-8">
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs uppercase tracking-[0.2em] text-primary">Producer workspace</p><h2 className="mt-1 font-display text-2xl font-semibold">Tools & collection</h2><p className="mt-1 text-sm text-muted-foreground">Each section works independently where possible. Your files stay on this device.</p></div>
-      <button type="button" onClick={saveCurrent} disabled={!analysis} className="inline-flex items-center gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-all hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-40"><BookmarkPlus className="h-4 w-4"/>{savedNotice ? "Saved to library" : "Save current track"}</button>
+      <div><p className="text-xs uppercase tracking-[0.2em] text-primary">Producer workspace</p><h1 className="mt-1 font-display text-2xl font-semibold">{({ "dj-tools": "DJ & harmonic tools", "batch-analysis": "Batch analysis", library: "Track library", settings: "Settings & privacy" })[activeTool] || "Tools & collection"}</h1><p className="mt-1 text-sm text-muted-foreground">Dedicated workspace · your files stay on this device.</p></div>
+      {activeTool === "library" && <button type="button" onClick={saveCurrent} disabled={!analysis} className="inline-flex items-center gap-2 rounded-lg border border-primary/35 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-all hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-40"><BookmarkPlus className="h-4 w-4"/>{savedNotice ? "Saved to library" : "Save current track"}</button>}
     </div>
 
+    { (activeTool === "all" || activeTool === "dj-tools") && (
     <section id="dj-tools" className="scroll-mt-28 space-y-4">
       <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Mixing workspace</p><h2 className="mt-1 font-display text-xl font-semibold">DJ tools</h2></div>
-      {!analysis ? <Panel title="Track analysis required" icon={Music2}><p className="text-sm text-muted-foreground">Analyze a track in the Analyzer first. The Camelot wheel, harmonic comparison and pitch-shift calculator use that track as their reference.</p><button type="button" onClick={() => document.getElementById("analyzer")?.scrollIntoView({behavior:"smooth",block:"start"})} className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Go to analyzer</button></Panel> :
+      {!analysis ? <Panel title="Track analysis required" icon={Music2}><p className="text-sm text-muted-foreground">Analyze a track in the Analyzer first. The Camelot wheel, harmonic comparison and pitch-shift calculator use that track as their reference.</p><button type="button" onClick={() => { window.location.href = "/analyzer"; }} className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Go to analyzer</button></Panel> :
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Interactive Camelot wheel" icon={Music2}>
           <p className="mb-3 text-xs text-muted-foreground">Select any slot to see its musical key and harmonic relationship to the detected track.</p>
@@ -216,6 +223,9 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
       </div>}
     </section>
 
+    )}
+
+    { (activeTool === "all" || activeTool === "batch-analysis") && (
     <section id="batch-analysis" className="scroll-mt-28 space-y-4">
       <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Multi-track workflow</p><h2 className="mt-1 font-display text-xl font-semibold">Batch analysis</h2><p className="mt-1 text-xs text-muted-foreground">Independent of the main analyzer · up to 20 tracks</p></div>
       <Panel title="Batch analysis · up to 20 files" icon={AudioLines}>
@@ -227,6 +237,9 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
       </Panel>
     </section>
 
+    )}
+
+    { (activeTool === "all" || activeTool === "library") && (
     <section id="library" className="scroll-mt-28 space-y-4">
       <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Your collection</p><h2 className="mt-1 font-display text-xl font-semibold">Track library</h2></div>
       <Panel title="Local track library" icon={Library}>
@@ -237,6 +250,9 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
       </Panel>
     </section>
 
+    )}
+
+    { (activeTool === "all" || activeTool === "settings") && (
     <section id="settings" className="scroll-mt-28 space-y-4">
       <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Preferences</p><h2 className="mt-1 font-display text-xl font-semibold">Settings</h2></div>
       <div className="grid gap-6 lg:grid-cols-2">
@@ -256,5 +272,7 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
         </Panel>
       </div>
     </section>
+    )}
+
   </div>;
 }

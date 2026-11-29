@@ -25,7 +25,7 @@ export function ChromaVisualizer({ chroma }) {
           </button>;
         })}
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-3 text-[10px] text-muted-foreground"><span>{selected!==null?"Selected pitch class: "+NOTE_NAMES[selected]:chroma?"Strongest pitch class: "+NOTE_NAMES[tonicIdx]:"No chroma data"}</span><button type="button" onClick={()=>setSelected(null)} className="rounded px-2 py-1 text-primary transition hover:bg-primary/10">{selected!==null?"Clear selection":"Select a note"}</button></div>
+      <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-3 text-[10px] text-muted-foreground"><span>{selected!==null?"Selected pitch class: "+NOTE_NAMES[selected]:chroma?"Strongest pitch class: "+NOTE_NAMES[tonicIdx]:"No chroma data"}</span><button type="button" onClick={()=>setSelected(null)} disabled={selected===null} className="rounded px-2 py-1 text-primary transition hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40">Clear selection</button></div>
     </section>
   );
 }

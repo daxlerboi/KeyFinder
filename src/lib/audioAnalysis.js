@@ -187,7 +187,7 @@ function camelotNeighbors(code) {
   ];
 }
 
-function codeToKey(code) {
+export function codeToKey(code) {
   const num = parseInt(code, 10);
   const letter = code.slice(-1);
   const map = letter === "B" ? invertMap(MAJOR_CAMELOT) : invertMap(MINOR_CAMELOT);
@@ -317,7 +317,7 @@ function computePeaks(mono, buckets) {
   return peaks;
 }
 
-function formatTime(seconds) {
+export function formatTime(seconds) {
   if (!isFinite(seconds) || seconds < 0) seconds = 0;
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
