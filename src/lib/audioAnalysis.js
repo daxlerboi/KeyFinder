@@ -1,3 +1,5 @@
+import { analyzeTempo } from "./tempoAnalysis";
+
 // Fully client-side audio analysis: chroma extraction (FFT), Krumhansl-Schmuckler
 // key detection, Camelot mapping, and beat/BPM estimation via onset autocorrelation.
 // No external services, no API keys, no AI guesses — pure signal processing.
@@ -78,7 +80,13 @@ async function computeChroma(mono, sampleRate, onProgress) {
   const re = new Float32Array(N);
   const im = new Float32Array(N);
   const chroma = new Array(12).fill(0);
-  const totalFrames = Math.max(1, Math.floor((mono.length - N) / hop));
+  const durationSeconds = mono.length / sampleRate;
+  const segmentHopSeconds = 8;
+  const segmentWindowSeconds = 16;
+  const segmentCount = Math.max(1, Math.ceil(durationSeconds / segmentHopSeconds));
+  const segmentChromas = Array.from({ length: segmentCount }, () => new Array(12).fill(0));
+  const segmentFrameCounts = new Array(segmentCount).fill(0);
+  const totalFrames = Math.max(1, Math.floor(Math.max(0, mono.length - 1) / hop) + 1);
   const refFreq = 440; // A4 -> pitch class 9 (A)
   const minFreq = 55; // A1
   const maxFreq = 5000;
@@ -86,7 +94,7 @@ async function computeChroma(mono, sampleRate, onProgress) {
   for (let frame = 0; frame < totalFrames; frame++) {
     const start = frame * hop;
     for (let i = 0; i < N; i++) {
-      re[i] = mono[start + i] * window[i];
+      re[i] = (mono[start + i] || 0) * window[i];
       im[i] = 0;
     }
     fft(re, im);
@@ -99,7 +107,15 @@ async function computeChroma(mono, sampleRate, onProgress) {
       const midi = 69 + 12 * Math.log2(freq / refFreq);
       const pc = ((Math.round(midi) % 12) + 12) % 12;
       chroma[pc] += mag;
+      const time = start / sampleRate;
+      const segmentIndex = Math.min(segmentCount - 1, Math.floor(time / segmentHopSeconds));
+      segmentChromas[segmentIndex][pc] += mag;
+      if (segmentIndex > 0) segmentChromas[segmentIndex - 1][pc] += mag;
     }
+    const frameTime = start / sampleRate;
+    const segmentIndex = Math.min(segmentCount - 1, Math.floor(frameTime / segmentHopSeconds));
+    segmentFrameCounts[segmentIndex]++;
+    if (segmentIndex > 0) segmentFrameCounts[segmentIndex - 1]++;
 
     if ((frame & 31) === 0) {
       if (onProgress) onProgress(frame / totalFrames);
@@ -107,7 +123,23 @@ async function computeChroma(mono, sampleRate, onProgress) {
     }
   }
   if (onProgress) onProgress(1);
-  return chroma;
+  const keyTimeline = [];
+  for (let index = 0; index < segmentCount; index++) {
+    if (segmentFrameCounts[index] < 128) continue;
+    const segmentTotal = segmentChromas[index].reduce((sum, value) => sum + value, 0);
+    if (segmentTotal <= 0) continue;
+    const detected = detectKey(segmentChromas[index]);
+    const segmentCamelot = camelotCode(detected.tonic, detected.mode);
+    const start = index * segmentHopSeconds;
+    keyTimeline.push({
+      start,
+      end: Math.min(durationSeconds, start + segmentWindowSeconds),
+      keyName: NOTE_NAMES[detected.tonic] + (detected.mode === "major" ? " Major" : " Minor"),
+      camelot: segmentCamelot.code,
+      confidence: detected.confidence,
+    });
+  }
+  return { chroma, keyTimeline };
 }
 
 function pearson(a, b) {
@@ -201,49 +233,6 @@ function invertMap(m) {
   return out;
 }
 
-// BPM via autocorrelation of an onset (positive energy-difference) envelope.
-function detectBPM(mono, sampleRate) {
-  const targetRate = 11025;
-  const step = Math.max(1, Math.round(sampleRate / targetRate));
-  const down = [];
-  for (let i = 0; i < mono.length; i += step) down.push(mono[i]);
-  const sr = sampleRate / step;
-
-  const hop = 256;
-  const env = [];
-  for (let i = 0; i + hop < down.length; i += hop) {
-    let s = 0;
-    for (let j = 0; j < hop; j++) s += down[i + j] * down[i + j];
-    env.push(Math.sqrt(s / hop));
-  }
-  if (env.length < 8) return null;
-  const envSr = sr / hop;
-
-  const onset = env.map((v, i) => (i ? Math.max(0, v - env[i - 1]) : 0));
-  const minBPM = 60;
-  const maxBPM = 200;
-  const minLag = Math.max(2, Math.floor((envSr * 60) / maxBPM));
-  const maxLag = Math.floor((envSr * 60) / minBPM);
-
-  let bestLag = 0;
-  let bestVal = -1;
-  for (let lag = minLag; lag <= maxLag; lag++) {
-    let sum = 0;
-    for (let i = 0; i + lag < onset.length; i++) sum += onset[i] * onset[i + lag];
-    if (sum > bestVal) {
-      bestVal = sum;
-      bestLag = lag;
-    }
-  }
-  if (!bestLag) return null;
-  let bpm = (envSr * 60) / bestLag;
-  // Fold extreme values into a musically plausible range.
-  while (bpm < 70) bpm *= 2;
-  while (bpm > 180) bpm /= 2;
-  return Math.round(bpm);
-}
-
-
 /**
  * Build a compact logarithmic spectrum from evenly spaced frames.
  * Values are relative magnitudes for visual comparison, not calibrated SPL.
@@ -268,10 +257,19 @@ function computeSpectrum(mono, sampleRate) {
     }
     fft(re, im);
     for (let band = 0; band < bands; band++) {
-      const fraction = band / (bands - 1);
-      const frequency = minHz * Math.pow(maxHz / minHz, fraction);
-      const bin = Math.max(1, Math.min(N / 2 - 1, Math.round((frequency * N) / sampleRate)));
-      sums[band] += Math.hypot(re[bin], im[bin]);
+      const lowerFraction = Math.max(0, (band - 0.5) / (bands - 1));
+      const upperFraction = Math.min(1, (band + 0.5) / (bands - 1));
+      const lowerHz = minHz * Math.pow(maxHz / minHz, lowerFraction);
+      const upperHz = minHz * Math.pow(maxHz / minHz, upperFraction);
+      const firstBin = Math.max(1, Math.ceil((lowerHz * N) / sampleRate));
+      const lastBin = Math.min(N / 2 - 1, Math.max(firstBin, Math.floor((upperHz * N) / sampleRate)));
+      let bandEnergy = 0;
+      let binCount = 0;
+      for (let bin = firstBin; bin <= lastBin; bin++) {
+        bandEnergy += Math.hypot(re[bin], im[bin]);
+        binCount++;
+      }
+      sums[band] += bandEnergy / Math.max(1, binCount);
     }
     usedFrames++;
   }
@@ -302,15 +300,18 @@ function computeLevelMetrics(mono) {
 // Downsample the mono buffer into min/max peak pairs for waveform rendering.
 function computePeaks(mono, buckets) {
   const peaks = new Array(buckets);
-  const blockSize = Math.floor(mono.length / buckets) || 1;
   for (let b = 0; b < buckets; b++) {
-    let min = 1;
-    let max = -1;
-    const start = b * blockSize;
-    for (let i = 0; i < blockSize; i++) {
-      const v = mono[start + i];
-      if (v < min) min = v;
-      if (v > max) max = v;
+    const start = Math.floor((b * mono.length) / buckets);
+    const end = Math.floor(((b + 1) * mono.length) / buckets);
+    let min = 0, max = 0;
+    if (start < end) {
+      min = Infinity;
+      max = -Infinity;
+      for (let i = start; i < end; i++) {
+        const v = mono[i];
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
     }
     peaks[b] = { min, max };
   }
@@ -347,16 +348,18 @@ export async function analyzeAudioFile(file, { onProgress } = {}) {
   const mono = toMono(audioBuffer);
   if (onProgress) onProgress(0.02);
 
-  const chroma = await computeChroma(mono, audioBuffer.sampleRate, (p) => {
+  const chromaResult = await computeChroma(mono, audioBuffer.sampleRate, (p) => {
     if (onProgress) onProgress(0.02 + p * 0.85);
   });
+  const chroma = chromaResult.chroma;
 
   const total = chroma.reduce((a, b) => a + b, 0);
   if (total <= 0) throw new Error("The audio appears to be silent — no key could be detected.");
 
   const key = detectKey(chroma);
   const camelot = camelotCode(key.tonic, key.mode);
-  const bpm = detectBPM(mono, audioBuffer.sampleRate);
+  const tempo = analyzeTempo(mono, audioBuffer.sampleRate);
+  const bpm = tempo.bpm;
   const peaks = computePeaks(mono, 600);
   const spectrum = computeSpectrum(mono, audioBuffer.sampleRate);
   const levels = computeLevelMetrics(mono);
@@ -371,7 +374,12 @@ export async function analyzeAudioFile(file, { onProgress } = {}) {
     compatibleKeys: camelotNeighbors(camelot),
     chroma: normalizedChroma,
     chromaRaw: chroma,
+    keyTimeline: chromaResult.keyTimeline,
     bpm,
+    beatConfidence: tempo.confidence,
+    beatOffset: tempo.beatOffset,
+    beatTimes: tempo.beatTimes,
+    bpmCandidates: tempo.candidates,
     peaks,
     spectrum,
     levels,

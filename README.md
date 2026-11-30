@@ -45,9 +45,10 @@ The application is designed to keep the core audio workflow on your device. It d
 - **Key and mode estimation:** estimate the track's musical tonic and major/minor mode.
 - **Camelot notation:** view the detected key in DJ-friendly Camelot format.
 - **Confidence indicator:** inspect the analyzer's confidence estimate alongside the predicted key.
-- **Tempo estimation:** get an estimated BPM, useful as a starting point for beatmatching.
+- **Tempo estimation:** get an estimated BPM, candidate tempo interpretations, a relative confidence estimate and an automatically aligned beat-grid starting point. Treat these as suggestions and verify by listening.
 - **Waveform and playback:** view the track waveform and play or seek through the selected audio.
 - **Chroma visualization:** inspect the relative distribution of the 12 pitch classes.
+- **Key over time:** compare overlapping 16-second key estimates across the track to spot possible harmonic changes.
 - **Frequency spectrum:** inspect an averaged logarithmic frequency-spectrum snapshot from low to high frequencies.
 - **Audio level meters:** view sample peak, RMS and crest factor in dBFS for a quick technical reference (not LUFS).
 - **File information:** review audio duration and available file/analysis details.
@@ -199,14 +200,18 @@ Please treat the outputs as production aids rather than ground truth.
 
 Potential next stages (not implemented features):
 
-- Improved tempo detection, beat/downbeat grid and manual beat adjustment.
+- Further tempo/beat tracking validation against a labelled dance-music test set; improve onset features and downbeat/bar-phase estimation.
 - Playback upgrades: loop points, playback-rate control, A/B sections and more precise seeking.
-- Key-over-time view and more detailed spectral analysis (the current spectrum panel is a compact averaged snapshot).
+- More advanced key-change tracking and a labelled accuracy test set (the current key timeline uses overlapping 16-second chroma windows).
 - Chord recognition and chord-progression estimates.
 - Track metadata editing, sorting/filtering and CSV export.
 - Arrangement/section estimation.
 - Installable PWA support and more robust library backup/restore.
 - Optional advanced processing such as similarity search or stem separation, with clear performance and privacy trade-offs.
+
+## Audio-analysis research
+
+The design references and implementation decisions behind the current analysis engine are documented in [Audio Analysis Research](docs/audio-analysis-research.md). This distinguishes public documentation research from any future REA-based runtime or binary investigation.
 
 ## Contributing
 
