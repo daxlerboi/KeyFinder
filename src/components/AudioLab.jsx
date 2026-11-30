@@ -46,7 +46,7 @@ export function AudioLab({ analysis, fileName: initialFileName = "" }) {
   async function handleFile(selected) {
     if (!selected) return;
     const nextUrl = URL.createObjectURL(selected);
-    setAudioUrl((old) => { if (old) URL.revokeObjectURL(old); return nextUrl; });
+    setAudioUrl(nextUrl);
     setSelectedName(selected.name);
     setLocalAnalysis(null);
     setError("");
