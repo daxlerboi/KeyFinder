@@ -13,7 +13,7 @@ export function WaveformStudio({ analysis, fileName }) {
   const [error, setError] = useState("");
   const [offset, setOffset] = useState(0);
   const [cues, setCues] = useState([null, null, null, null]);
-  const [cuesLoaded, setCuesLoaded] = useState(false);
+  const [cuesLoadedFor, setCuesLoadedFor] = useState("");
   const [loop, setLoop] = useState(null);
   const [now, setNow] = useState(0);
   const [durationFromAudio, setDurationFromAudio] = useState(0);
@@ -29,14 +29,13 @@ export function WaveformStudio({ analysis, fileName }) {
   useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
 
   useEffect(() => {
-    setCuesLoaded(false);
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(activeName)) || "null");
       setCues(Array.isArray(saved?.cues) ? [...saved.cues, null, null, null, null].slice(0, 4) : [null, null, null, null]);
       setOffset(Number.isFinite(saved?.offset) ? saved.offset : 0);
     } catch { setCues([null, null, null, null]); setOffset(0); }
     setLoop(null);
-    setCuesLoaded(true);
+    setCuesLoadedFor(activeName);
   }, [activeName]);
 
   useEffect(() => {
@@ -63,9 +62,9 @@ export function WaveformStudio({ analysis, fileName }) {
   }, [audioUrl]);
 
   useEffect(() => {
-    if (!cuesLoaded) return;
+    if (cuesLoadedFor !== activeName) return;
     try { localStorage.setItem(storageKey(activeName), JSON.stringify({ cues, offset })); } catch { /* storage is optional */ }
-  }, [cues, offset, activeName, cuesLoaded]);
+  }, [cues, offset, activeName, cuesLoadedFor]);
 
   const beatSeconds = bpm > 0 ? 60 / bpm : 0;
   const grid = useMemo(() => {
