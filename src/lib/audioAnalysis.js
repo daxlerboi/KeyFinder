@@ -134,24 +134,26 @@ function toMono(audioBuffer) {
   return out;
 }
 
-// Accumulate a 12-bin chroma vector from the magnitude spectrum of each frame.
+// Build a tuning-corrected 36-bin pitch-class profile and collapse it to 12-bin chroma.
 async function computeChroma(mono, sampleRate, onProgress) {
   const N = 4096;
   const hop = 2048;
   const window = hannWindow(N);
   const re = new Float32Array(N);
   const im = new Float32Array(N);
-  const chroma = new Array(12).fill(0);
+  const hpcp = new Array(36).fill(0);
   const durationSeconds = mono.length / sampleRate;
   const segmentHopSeconds = 8;
   const segmentWindowSeconds = 16;
   const segmentCount = Math.max(1, Math.ceil(durationSeconds / segmentHopSeconds));
-  const segmentChromas = Array.from({ length: segmentCount }, () => new Array(12).fill(0));
+  const segmentHpcps = Array.from({ length: segmentCount }, () => new Array(36).fill(0));
   const segmentFrameCounts = new Array(segmentCount).fill(0);
   const totalFrames = Math.max(1, Math.floor(Math.max(0, mono.length - 1) / hop) + 1);
-  const refFreq = 440; // A4 -> pitch class 9 (A)
-  const minFreq = 55; // A1
+  const refFreq = 440;
+  const minFreq = 55;
   const maxFreq = 5000;
+  let tuningTotal = 0;
+  let tuningWeight = 0;
 
   for (let frame = 0; frame < totalFrames; frame++) {
     const start = frame * hop;
@@ -161,56 +163,98 @@ async function computeChroma(mono, sampleRate, onProgress) {
     }
     fft(re, im);
 
+    // Estimate frame tuning as a magnitude-weighted circular mean of pitch deviations.
+    let tuneSin = 0, tuneCos = 0, tuneWeight = 0;
+    for (let k = 1; k < N / 2; k++) {
+      const freq = (k * sampleRate) / N;
+      if (freq < 100 || freq > 3000) continue;
+      const magnitude = Math.hypot(re[k], im[k]);
+      if (magnitude <= 1e-8) continue;
+      const midi = 69 + 12 * Math.log2(freq / refFreq);
+      const deviation = (midi - Math.round(midi)) * 100;
+      const angle = deviation * 2 * Math.PI / 100;
+      tuneSin += Math.sin(angle) * magnitude;
+      tuneCos += Math.cos(angle) * magnitude;
+      tuneWeight += magnitude;
+    }
+    const frameTuning = tuneWeight > 0
+      ? Math.max(-50, Math.min(50, Math.atan2(tuneSin, tuneCos) * 100 / (2 * Math.PI)))
+      : 0;
+    if (tuneWeight > 0) {
+      tuningTotal += frameTuning * tuneWeight;
+      tuningWeight += tuneWeight;
+    }
+
+    const time = start / sampleRate;
+    const segmentIndex = Math.min(segmentCount - 1, Math.floor(time / segmentHopSeconds));
     for (let k = 1; k < N / 2; k++) {
       const freq = (k * sampleRate) / N;
       if (freq < minFreq || freq > maxFreq) continue;
-      const mag = Math.sqrt(re[k] * re[k] + im[k] * im[k]);
-      // Pitch class from frequency: MIDI = 69 + 12*log2(f/440), mod 12 -> C=0..B=11.
-      const midi = 69 + 12 * Math.log2(freq / refFreq);
-      const pc = ((Math.round(midi) % 12) + 12) % 12;
-      chroma[pc] += mag;
-      const time = start / sampleRate;
-      const segmentIndex = Math.min(segmentCount - 1, Math.floor(time / segmentHopSeconds));
-      segmentChromas[segmentIndex][pc] += mag;
-      if (segmentIndex > 0) segmentChromas[segmentIndex - 1][pc] += mag;
+      const magnitude = Math.hypot(re[k], im[k]);
+      const midi = 69 + 12 * Math.log2(freq / refFreq) - frameTuning / 100;
+      const pitchPosition = (((midi % 12) + 12) % 12) * 3;
+      const lower = Math.floor(pitchPosition) % 36;
+      const upper = (lower + 1) % 36;
+      const fraction = pitchPosition - Math.floor(pitchPosition);
+      const lowEnergy = magnitude * (1 - fraction);
+      const highEnergy = magnitude * fraction;
+      hpcp[lower] += lowEnergy;
+      hpcp[upper] += highEnergy;
+      segmentHpcps[segmentIndex][lower] += lowEnergy;
+      segmentHpcps[segmentIndex][upper] += highEnergy;
+      if (segmentIndex > 0) {
+        segmentHpcps[segmentIndex - 1][lower] += lowEnergy;
+        segmentHpcps[segmentIndex - 1][upper] += highEnergy;
+      }
     }
-    const frameTime = start / sampleRate;
-    const segmentIndex = Math.min(segmentCount - 1, Math.floor(frameTime / segmentHopSeconds));
     segmentFrameCounts[segmentIndex]++;
     if (segmentIndex > 0) segmentFrameCounts[segmentIndex - 1]++;
 
     if ((frame & 31) === 0) {
       if (onProgress) onProgress(frame / totalFrames);
-      await new Promise((r) => setTimeout(r, 0)); // yield to keep UI responsive
+      await new Promise((r) => setTimeout(r, 0));
     }
   }
+
+  const collapseHpcp = (profile) => Array.from({ length: 12 }, (_, note) =>
+    profile[note * 3] + profile[note * 3 + 1] + profile[note * 3 + 2]
+  );
+  const chroma = collapseHpcp(hpcp);
   if (onProgress) onProgress(1);
   const keyTimeline = [];
   const chordTimeline = [];
   for (let index = 0; index < segmentCount; index++) {
     if (segmentFrameCounts[index] < 128) continue;
-    const segmentTotal = segmentChromas[index].reduce((sum, value) => sum + value, 0);
+    const segmentChroma = collapseHpcp(segmentHpcps[index]);
+    const segmentTotal = segmentChroma.reduce((sum, value) => sum + value, 0);
     if (segmentTotal <= 0) continue;
-    const detected = detectKey(segmentChromas[index]);
+    const detected = detectKey(segmentChroma);
     const segmentCamelot = camelotCode(detected.tonic, detected.mode);
-    const chord = detectChord(segmentChromas[index]);
-    const start = index * segmentHopSeconds;
+    const chord = detectChord(segmentChroma);
+    const segmentStart = index * segmentHopSeconds;
     keyTimeline.push({
-      start,
-      end: Math.min(durationSeconds, start + segmentWindowSeconds),
+      start: segmentStart,
+      end: Math.min(durationSeconds, segmentStart + segmentWindowSeconds),
       keyName: NOTE_NAMES[detected.tonic] + (detected.mode === "major" ? " Major" : " Minor"),
       camelot: segmentCamelot.code,
       confidence: detected.confidence,
       alternatives: detected.candidates,
     });
     chordTimeline.push({
-      start,
-      end: Math.min(durationSeconds, start + segmentWindowSeconds),
+      start: segmentStart,
+      end: Math.min(durationSeconds, segmentStart + segmentWindowSeconds),
       chord: chord.name,
       confidence: chord.confidence,
     });
   }
-  return { chroma, keyTimeline, chordTimeline };
+  const hpcpPeak = Math.max(...hpcp, 1e-9);
+  return {
+    chroma,
+    hpcp: hpcp.map((value) => value / hpcpPeak),
+    tuningCents: tuningWeight > 0 ? Math.round(tuningTotal / tuningWeight * 10) / 10 : 0,
+    keyTimeline,
+    chordTimeline,
+  };
 }
 
 function pearson(a, b) {
@@ -450,6 +494,8 @@ export async function analyzeAudioFile(file, { onProgress, settings } = {}) {
     compatibleKeys: camelotNeighbors(camelot),
     chroma: normalizedChroma,
     chromaRaw: chroma,
+    hpcp: chromaResult.hpcp,
+    tuningCents: chromaResult.tuningCents,
     keyTimeline: chromaResult.keyTimeline,
     keyCandidates: key.candidates,
     chordTimeline: chromaResult.chordTimeline,
