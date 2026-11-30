@@ -13,7 +13,7 @@ export function WaveformStudio({ analysis, fileName }) {
   const [error, setError] = useState("");
   const [offset, setOffset] = useState(0);
   const [cues, setCues] = useState([null, null, null, null]);
-  const [cuesLoadedFor, setCuesLoadedFor] = useState("");
+  const [cuesLoadedFor, setCuesLoadedFor] = useState(null);
   const [loop, setLoop] = useState(null);
   const [now, setNow] = useState(0);
   const [durationFromAudio, setDurationFromAudio] = useState(0);
