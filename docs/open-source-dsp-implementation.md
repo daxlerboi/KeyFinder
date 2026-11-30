@@ -1,0 +1,48 @@
+# Open-source DSP implementation pass
+
+Updated: 2026-11-30
+
+## Scope
+
+This pass translates public algorithmic ideas from Mixxx, Essentia and aubio into an independent browser-native implementation. No source files were copied or ported. libKeyFinder's chromagram/key-classification architecture remains the next tonal-analysis target; this pass focuses on the tempo/onset path.
+
+## Implemented in this pass
+
+### Spectral-flux onset envelope
+
+`src/lib/tempoAnalysis.js` now:
+- Resamples mono audio to 11.025 kHz to bound CPU cost on phones and low-power laptops.
+- Uses 1024-sample Hann-windowed FFT frames with 256-sample hops.
+- Calculates positive spectral-magnitude differences (spectral flux), with mild spectral whitening.
+- Blends spectral flux with a smaller positive RMS-energy-difference feature.
+- Applies local-peak selection and a 90 ms refractory interval to generate transient markers.
+
+This replaces the prior RMS-rise-only onset envelope. It is an independent approximation of the published spectral-flux / peak-picking approach, not an aubio or Mixxx source port.
+
+### Tempo estimation
+
+- Normalized onset-envelope autocorrelation is retained.
+- Candidate scoring now adds harmonic support at 2x, 3x and 4x the candidate lag to reduce octave/metrical ambiguity.
+- Parabolic interpolation refines the selected period.
+- Phase search aligns a constant beat grid to onset evidence.
+- The result exposes `beatMap` as an explicit ordered beat-position array, currently identical to the constant-tempo grid. It is **not yet a variable-tempo beat map**.
+
+## Research links
+
+- Mixxx analyzer pipeline and beat-grid/beat-map model: https://github.com/mixxxdj/mixxx/wiki/Developer-Guide-Analysers
+- Mixxx beat-map implementation: https://github.com/mixxxdj/mixxx/blob/main/src/track/beats.cpp
+- Essentia multi-feature beat tracker: https://essentia.upf.edu/reference/std_BeatTrackerMultiFeature.html
+- Essentia.js API for the multi-feature tracker: https://mtg.github.io/essentia.js/docs/api/EssentiaExtractor.html
+- aubio source: https://github.com/aubio/aubio/tree/master/src
+
+## Not yet implemented
+
+- True variable-tempo beat-map extraction with local beat-period tracking and manual beat-marker editing.
+- Full Essentia-style multi-feature beat tracking (complex-domain difference, Mel-band flux, beat emphasis and information gain).
+- HPCP / 72-bin chromagram, tuning-frequency estimation and a silence/no-key classifier inspired by libKeyFinder.
+- Dedicated pitch tracking and EBU R128 integrated loudness.
+- A labelled real-world test corpus. Synthetic pulse tests are regression checks, not an accuracy benchmark.
+
+## Licensing
+
+The implementation is original JavaScript and does not copy code from GPL/AGPL projects. Before adding a dependency or porting source from aubio, libKeyFinder or Essentia, review the exact license and distribution implications. Public documentation and algorithm concepts are used as research references only.
