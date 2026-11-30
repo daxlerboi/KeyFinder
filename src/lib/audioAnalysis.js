@@ -300,10 +300,9 @@ function computeLevelMetrics(mono) {
 // Downsample the mono buffer into min/max peak pairs for waveform rendering.
 function computePeaks(mono, buckets) {
   const peaks = new Array(buckets);
-  const blockSize = Math.max(1, Math.ceil(mono.length / buckets));
   for (let b = 0; b < buckets; b++) {
-    const start = b * blockSize;
-    const end = Math.min(mono.length, start + blockSize);
+    const start = Math.floor((b * mono.length) / buckets);
+    const end = Math.floor(((b + 1) * mono.length) / buckets);
     let min = 0, max = 0;
     if (start < end) {
       min = Infinity;
