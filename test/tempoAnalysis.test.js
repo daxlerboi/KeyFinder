@@ -40,6 +40,8 @@ test("handles clips that are too short for reliable tempo analysis", () => {
 test("prefers full-time dance tempos while retaining half-time alternatives", () => {
   const result = analyzeTempo(makePulseTrack(128), 11025);
   assert.ok(Math.abs(result.bpm - 128) <= 6, `expected near 128 BPM, got ${result.bpm}`);
+  const house = analyzeTempo(makePulseTrack(150), 11025);
+  assert.ok(Math.abs(house.bpm - 150) <= 6, `expected near 150 BPM, got ${house.bpm}`);
   const dnb = analyzeTempo(makePulseTrack(174), 11025);
   assert.ok(Math.abs(dnb.bpm - 174) <= 6, `expected near 174 BPM, got ${dnb.bpm}`);
   assert.ok(Array.isArray(result.candidates));
