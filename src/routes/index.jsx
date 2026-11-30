@@ -249,7 +249,7 @@ export function HomePage({ page = "dashboard" }) {
 
         {page === "analyzer" && (
           <section id="analyzer" className="space-y-6">
-            <div><p className="text-xs uppercase tracking-[0.18em] text-primary">Single-track workspace</p><h1 className="mt-1 font-display text-2xl font-semibold">Key & BPM Analyzer</h1><p className="mt-1 text-sm text-muted-foreground">Drop in a track to detect its key, tempo and harmonic information.</p></div>
+            <div><p className="text-xs uppercase tracking-[0.18em] text-primary">Single-track workspace</p><h1 className="mt-1 font-display text-2xl font-semibold">Key & BPM Analyzer</h1><p className="mt-1 text-sm text-muted-foreground">Select an audio file from your device or drag and drop a track here to detect its key, tempo and harmonic information.</p></div>
             {status === "idle" || status === "error" ? <UploadZone onFile={handleFile} error={error}/> : isLoading ? (
               <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-border bg-card/40 p-10 text-center"><Loader2 className="h-10 w-10 animate-spin text-primary"/><p className="mt-5 font-display text-xl font-semibold">Analyzing audio…</p><p className="mt-1 text-sm text-muted-foreground">{fileName || file?.name}</p><div className="mt-6 h-1.5 w-64 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all" style={{width:`${Math.round(progress*100)}%`}}/></div><p className="mt-2 font-mono text-xs text-muted-foreground">{Math.round(progress*100)}%</p></div>
             ) : isReady ? (
