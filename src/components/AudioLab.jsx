@@ -104,7 +104,7 @@ export function AudioLab({ analysis, fileName: initialFileName = "" }) {
     const stop = () => {
       if (frame) window.cancelAnimationFrame(frame);
       frame = 0;
-      if (activeAnalysis?.spectrum) setLiveSpectrum(activeAnalysis.spectrum);
+      setLiveSpectrum([]);
     };
     audio.addEventListener("play", start);
     audio.addEventListener("pause", stop);
@@ -118,7 +118,7 @@ export function AudioLab({ analysis, fileName: initialFileName = "" }) {
       try { source?.disconnect(); analyser?.disconnect(); } catch { /* already disconnected */ }
       if (context && context.state !== "closed") context.close();
     };
-  }, [audioUrl, activeAnalysis]);
+  }, [audioUrl]);
 
   const metrics = useMemo(() => {
     const bins = activeAnalysis?.spectrum || [];
