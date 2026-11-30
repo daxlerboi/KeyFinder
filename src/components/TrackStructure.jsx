@@ -1,9 +1,27 @@
-import { Layers3, Music2 } from "lucide-react";
+import { Activity, Layers3, Music2 } from "lucide-react";
 import { formatTime } from "@/lib/audioAnalysis";
 
 export function KeyAlternatives({ candidates = [] }) {
   if (!candidates.length) return null;
   return <section className="rounded-xl border border-border/80 bg-card/60 p-4"><div className="mb-2 flex items-center gap-2"><Music2 className="h-4 w-4 text-primary"/><h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Other possible keys</h3></div><div className="flex flex-wrap gap-2">{candidates.slice(1, 5).map((item) => <span key={item.keyName} className="rounded-lg border border-border bg-background px-3 py-2 text-xs"><strong>{item.keyName}</strong><span className="ml-2 text-muted-foreground">{item.score.toFixed(2)}</span></span>)}</div><p className="mt-2 text-[10px] text-muted-foreground">Ranked profile matches, not probabilities. Relative keys and modes can be ambiguous in full mixes.</p></section>;
+}
+
+export function HpcpProfile({ profile = [], tuningCents = 0 }) {
+  if (!Array.isArray(profile) || profile.length !== 36) return null;
+  const labels = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+  return <section className="rounded-xl border border-border/80 bg-card/60 p-4">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-primary"/><h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">High-resolution pitch profile</h3></div>
+      <span className="rounded-md bg-secondary px-2 py-1 font-mono text-[10px] text-muted-foreground">Tuning {tuningCents > 0 ? "+" : ""}{tuningCents} cents</span>
+    </div>
+    <div className="flex h-24 items-end gap-[2px]" role="img" aria-label="36-bin pitch-class profile with tuning correction">
+      {profile.map((value, index) => <div key={index} title={labels[Math.floor(index / 3)] + " · " + Math.round(value * 100) + "%"} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+        <div className={"w-full rounded-t-[2px] " + (index % 3 === 1 ? "bg-primary" : "bg-primary/45")} style={{ height: Math.max(2, value * 100) + "%" }}/>
+      </div>)}
+    </div>
+    <div className="mt-2 grid grid-cols-12 text-center font-mono text-[9px] text-muted-foreground">{labels.map((label) => <span key={label}>{label}</span>)}</div>
+    <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">36-bin, tuning-corrected pitch-class profile. It preserves finer pitch placement than the 12-bin overview; the displayed cents value is an estimate, not a calibrated instrument tuner.</p>
+  </section>;
 }
 
 export function ChordTimeline({ segments = [] }) {
