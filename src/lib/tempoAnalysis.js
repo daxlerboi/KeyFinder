@@ -58,7 +58,10 @@ export function analyzeTempo(mono, sampleRate) {
   if (!peaks.length) {
     for (let lag = minLag; lag <= maxLag; lag++) peaks.push({ lag, bpm: envelopeRate * 60 / lag, score: correlations[lag] });
   }
-  peaks.sort((a, b) => b.score - a.score);
+  // DJ-oriented prior: when the evidence is octave-ambiguous, prefer the
+  // common full-tempo range while still returning slower alternatives.
+  const tempoPrior = (bpm) => bpm >= 85 && bpm <= 190 ? 1.8 : 1;
+  peaks.sort((a, b) => (b.score * tempoPrior(b.bpm)) - (a.score * tempoPrior(a.bpm)));
 
   const candidates = [];
   for (const peak of peaks) {
