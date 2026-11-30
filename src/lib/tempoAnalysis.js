@@ -153,7 +153,8 @@ export function analyzeTempo(mono, sampleRate, options = {}) {
   const samples = resampleLinear(mono, sampleRate, ANALYSIS_RATE);
   const { envelope, rate } = buildOnsetEnvelope(samples);
   if (envelope.length < 8) return empty;
-  const onsetPeak = Math.max(...envelope);
+  let onsetPeak = 0;
+  for (let i = 0; i < envelope.length; i++) if (envelope[i] > onsetPeak) onsetPeak = envelope[i];
   if (onsetPeak <= 1e-8) return empty;
   for (let i = 0; i < envelope.length; i++) envelope[i] /= onsetPeak;
 
