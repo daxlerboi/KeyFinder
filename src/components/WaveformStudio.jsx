@@ -20,6 +20,7 @@ export function WaveformStudio({ analysis, fileName }) {
   const [audioReady, setAudioReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [loopBeats, setLoopBeats] = useState(16);
+  const [waveformZoom, setWaveformZoom] = useState(1);
   const [bpmOverride, setBpmOverride] = useState(null);
   const audioRef = useRef(null);
   const bpm = Number(bpmOverride ?? activeAnalysis?.bpm) || 0;
