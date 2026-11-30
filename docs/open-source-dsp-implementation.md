@@ -4,7 +4,7 @@ Updated: 2026-11-30
 
 ## Scope
 
-This pass translates public algorithmic ideas from Mixxx, Essentia and aubio into an independent browser-native implementation. No source files were copied or ported. libKeyFinder's chromagram/key-classification architecture remains the next tonal-analysis target; this pass focuses on the tempo/onset path.
+This pass translates public algorithmic ideas from Mixxx, Essentia and aubio into an independent browser-native implementation. No source files were copied or ported. This pass also adds a tuning-corrected 36-bin pitch-class profile inspired by higher-resolution chromagram/HPCP approaches; it remains an independent lightweight browser implementation, not a libKeyFinder or Essentia port.
 
 ## Implemented
 
@@ -35,11 +35,18 @@ This replaces the prior RMS-rise-only onset envelope. It is an independent appro
 - Essentia.js API for the multi-feature tracker: https://mtg.github.io/essentia.js/docs/api/EssentiaExtractor.html
 - aubio source: https://github.com/aubio/aubio/tree/master/src
 
+## High-resolution tonal profile
+
+- Each FFT frame estimates a weighted circular tuning deviation from nearby equal-tempered semitones.
+- Spectral energy is interpolated into 36 pitch-class bins (three subdivisions per semitone) after tuning correction.
+- The 36-bin profile is collapsed into 12 pitch classes for the existing key/chord classifiers; the full normalized profile is also exposed to the UI.
+- This is an HPCP-inspired 36-bin chromagram, not Essentia's full HPCP implementation or libKeyFinder's 72-band chromagram. The tuning estimate is heuristic and should be validated against detuned/live recordings.
+
 ## Not yet implemented
 
 - True variable-tempo beat-map extraction with local beat-period tracking and manual beat-marker editing.
 - Full Essentia-style multi-feature beat tracking (complex-domain difference, Mel-band flux, beat emphasis and information gain).
-- HPCP / 72-bin chromagram, tuning-frequency estimation and a silence/no-key classifier inspired by libKeyFinder.
+- Full Essentia HPCP and libKeyFinder-style 72-bin chromagram, plus a calibrated silence/no-key confidence classifier.
 - Dedicated pitch tracking and EBU R128 integrated loudness.
 - A labelled real-world test corpus. Synthetic pulse tests are regression checks, not an accuracy benchmark.
 
