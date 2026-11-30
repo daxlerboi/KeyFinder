@@ -6,6 +6,10 @@ export function FileSpecs({ analysis }) {
     { icon: Waves, label: "Sample rate", value: `${(analysis.sampleRate / 1000).toFixed(1)} kHz` },
     { icon: Boxes, label: "Channels", value: analysis.channels === 1 ? "Mono" : `${analysis.channels} ch` },
     { icon: FileAudio, label: "Format", value: analysis.format },
+    ...(analysis.silence ? [
+      { icon: Clock, label: "Leading silence", value: `${analysis.silence.leading.toFixed(2)} s` },
+      { icon: Clock, label: "Trailing silence", value: `${analysis.silence.trailing.toFixed(2)} s` },
+    ] : []),
   ];
   return (
     <div className="rounded-2xl border border-border/80 bg-card/75 p-5 shadow-sm transition-all hover:border-primary/25 hover:shadow-lg hover:shadow-black/5">

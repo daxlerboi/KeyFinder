@@ -71,3 +71,12 @@ test("can disable the full-tempo ranking preference", () => {
   assert.ok(result.bpm >= 55 && result.bpm <= 220);
   assert.ok(Array.isArray(result.candidates));
 });
+
+
+test("returns ordered beat-map positions and spectral onset markers", () => {
+  const result = analyzeTempo(makePulseTrack(128, 30), 11025);
+  assert.ok(result.beatMap.length > 20);
+  assert.deepEqual(result.beatMap, result.beatTimes);
+  assert.ok(result.transientTimes.length > 5);
+  assert.ok(result.transientTimes.every((time, index, all) => index === 0 || time > all[index - 1]));
+});
