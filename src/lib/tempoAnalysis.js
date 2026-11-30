@@ -11,7 +11,7 @@ export function analyzeTempo(mono, sampleRate, options = {}) {
   const hopSamples = Math.max(1, Math.round(sampleRate * 256 / targetRate));
   const envelopeRate = sampleRate / hopSamples;
   const frameCount = Math.floor(mono.length / hopSamples);
-  if (frameCount < 8) return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates: [] };
+  if (frameCount < 8) return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], transientTimes: [], candidates: [] };
 
   const rms = new Float32Array(frameCount);
   for (let frame = 0; frame < frameCount; frame++) {
@@ -29,7 +29,7 @@ export function analyzeTempo(mono, sampleRate, options = {}) {
     onset[i] = Math.max(0, rms[i] - rms[i - 1]);
     if (onset[i] > onsetPeak) onsetPeak = onset[i];
   }
-  if (onsetPeak <= 1e-8) return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates: [] };
+  if (onsetPeak <= 1e-8) return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], transientTimes: [], candidates: [] };
   for (let i = 0; i < onset.length; i++) onset[i] /= onsetPeak;
 
   const minBpm = Math.max(40, Math.min(200, Number(options.minBpm) || 55));
@@ -73,7 +73,7 @@ export function analyzeTempo(mono, sampleRate, options = {}) {
   }
   const best = peaks[0];
   if (!best || !Number.isFinite(best.bpm) || best.score <= 0) {
-    return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates };
+    return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], transientTimes: [], candidates };
   }
 
   const left = correlations[best.lag - 1] || 0;
