@@ -209,6 +209,10 @@ Potential next stages (not implemented features):
 - Installable PWA support and more robust library backup/restore.
 - Optional advanced processing such as similarity search or stem separation, with clear performance and privacy trade-offs.
 
+## Audio-analysis research
+
+The design references and implementation decisions behind the current analysis engine are documented in [Audio Analysis Research](docs/audio-analysis-research.md). This distinguishes public documentation research from any future REA-based runtime or binary investigation.
+
 ## Contributing
 
 Suggestions, bug reports and pull requests are welcome. For algorithm changes, include representative audio examples or reproducible test cases where possible. Please distinguish measured accuracy from subjective listening impressions.
