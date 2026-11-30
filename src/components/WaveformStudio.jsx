@@ -20,11 +20,12 @@ export function WaveformStudio({ analysis, fileName }) {
   const [audioReady, setAudioReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [loopBeats, setLoopBeats] = useState(16);
+  const [bpmOverride, setBpmOverride] = useState(null);
   const audioRef = useRef(null);
-  const bpm = Number(activeAnalysis?.bpm) || 0;
+  const bpm = Number(bpmOverride ?? activeAnalysis?.bpm) || 0;
   const duration = Number(activeAnalysis?.duration) || durationFromAudio || 0;
 
-  useEffect(() => { setActiveAnalysis(analysis || null); }, [analysis]);
+  useEffect(() => { setActiveAnalysis(analysis || null); setBpmOverride(null); }, [analysis]);
   useEffect(() => { if (!activeName && fileName) setActiveName(fileName); }, [fileName, activeName]);
   useEffect(() => {
     if (!Number.isFinite(analysis?.beatOffset)) return;
@@ -130,6 +131,7 @@ export function WaveformStudio({ analysis, fileName }) {
     setAudioUrl(nextUrl);
     setActiveName(selected.name);
     setActiveAnalysis(null);
+    setBpmOverride(null);
     setAudioReady(false);
     setDurationFromAudio(0);
     setNow(0);
@@ -162,7 +164,7 @@ export function WaveformStudio({ analysis, fileName }) {
           {bpm > 0 && <p className="mt-0.5 text-[10px] text-muted-foreground">{Number(activeAnalysis?.beatConfidence) > 0 ? "Tempo confidence " + activeAnalysis.beatConfidence + "%" : "Estimated tempo"}</p>}
         </div>
       </div>
-      {Array.isArray(activeAnalysis?.bpmCandidates) && activeAnalysis.bpmCandidates.length > 1 && <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground"><span>Alternative tempo candidates:</span>{activeAnalysis.bpmCandidates.slice(1, 4).map((candidate) => <span key={candidate.bpm} className="rounded-md border border-border bg-background px-2 py-1 font-mono">{candidate.bpm} BPM</span>)}</div>}
+      {Array.isArray(activeAnalysis?.bpmCandidates) && activeAnalysis.bpmCandidates.length > 1 && <div className="mt-3 space-y-2"><p className="text-[11px] text-muted-foreground">Tempo interpretations · choose the one that matches the groove</p><div className="flex flex-wrap gap-2">{activeAnalysis.bpmCandidates.slice(0, 4).map((candidate) => <button type="button" key={candidate.bpm} onClick={() => setBpmOverride(candidate.bpm)} aria-pressed={bpm === candidate.bpm} className={"rounded-md border px-2.5 py-1.5 font-mono text-xs transition-colors " + (bpm === candidate.bpm ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:border-primary/40")}>{candidate.bpm} BPM</button>)}{bpmOverride !== null && <button type="button" onClick={() => setBpmOverride(null)} className="rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground">Auto</button>}</div></div>}
       <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium hover:border-primary/50"><Upload className="h-4 w-4 text-primary"/> {loading ? "Analyzing track…" : "Load track for Waveform Studio"}<input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" className="hidden" disabled={loading} onChange={(event) => { handleFile(event.target.files?.[0]); event.target.value = ""; }}/></label>
       {activeName && <p className="mt-2 truncate text-xs text-muted-foreground">Track: {activeName}</p>}
       {error && <p role="alert" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">{error}</p>}
