@@ -45,7 +45,7 @@ The application is designed to keep the core audio workflow on your device. It d
 - **Key and mode estimation:** estimate the track's musical tonic and major/minor mode.
 - **Camelot notation:** view the detected key in DJ-friendly Camelot format.
 - **Confidence indicator:** inspect the analyzer's confidence estimate alongside the predicted key.
-- **Tempo estimation:** get an estimated BPM, useful as a starting point for beatmatching.
+- **Tempo estimation:** get an estimated BPM, candidate tempo interpretations, a relative confidence estimate and an automatically aligned beat-grid starting point. Treat these as suggestions and verify by listening.
 - **Waveform and playback:** view the track waveform and play or seek through the selected audio.
 - **Chroma visualization:** inspect the relative distribution of the 12 pitch classes.
 - **Frequency spectrum:** inspect an averaged logarithmic frequency-spectrum snapshot from low to high frequencies.
@@ -199,7 +199,7 @@ Please treat the outputs as production aids rather than ground truth.
 
 Potential next stages (not implemented features):
 
-- Improved tempo detection, beat/downbeat grid and manual beat adjustment.
+- Further tempo/beat tracking validation against a labelled dance-music test set; improve onset features and downbeat/bar-phase estimation.
 - Playback upgrades: loop points, playback-rate control, A/B sections and more precise seeking.
 - Key-over-time view and more detailed spectral analysis (the current spectrum panel is a compact averaged snapshot).
 - Chord recognition and chord-progression estimates.
