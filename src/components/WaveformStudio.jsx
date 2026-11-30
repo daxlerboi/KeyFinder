@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AudioWaveform, Bookmark, CirclePlay, Grid3X3, Loop, RotateCcw } from "lucide-react";
+import { AudioWaveform, Bookmark, CirclePlay, Grid3X3, Repeat, RotateCcw } from "lucide-react";
 
 const CUE_LABELS = ["A", "B", "C", "D"];
 const storageKey = (name) => "keyfinder-cues-" + String(name || "untitled").toLowerCase();
@@ -124,7 +124,7 @@ export function WaveformStudio({ analysis, fileName }) {
         <button type="button" onClick={() => setCues([null, null, null, null])} className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3.5 w-3.5"/> Clear cues</button>
       </section>
       <section className="rounded-2xl border border-border/80 bg-card/70 p-5">
-        <div className="flex items-center gap-2"><Loop className="h-4 w-4 text-primary"/><h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Beat loops</h3></div>
+        <div className="flex items-center gap-2"><Repeat className="h-4 w-4 text-primary"/><h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Beat loops</h3></div>
         <p className="mt-2 text-sm text-muted-foreground">Create a playback loop from the current playhead using the detected tempo.</p>
         <label className="mt-4 block text-xs text-muted-foreground">Loop length<select value={loopBeats} onChange={(e) => setLoopBeats(Number(e.target.value))} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">{[4,8,16,32].map((n) => <option key={n} value={n}>{n} beats · {(beatSeconds*n).toFixed(2)}s</option>)}</select></label>
         <button type="button" onClick={toggleLoop} disabled={!audioReady || !beatSeconds} className={"mt-4 w-full rounded-lg px-4 py-3 text-sm font-semibold " + (loop ? "border border-primary bg-primary/10 text-primary" : "bg-primary text-primary-foreground")}>{loop ? "Disable loop" : "Start " + loopBeats + "-beat loop"}</button>
