@@ -178,12 +178,12 @@ export function HomePage({ page = "dashboard" }) {
   const scrubProgress = duration ? currentTime / duration : 0;
 
   return (
-    <div className="min-h-screen bg-background bg-grid">
+    <div className="kf-app-shell min-h-screen bg-background bg-grid">
       {/* Top studio bar */}
-      <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="kf-topbar sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur">
+        <div className="kf-topbar-inner mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/40 bg-primary/10">
+            <div className="kf-brand-mark flex h-9 w-9 items-center justify-center rounded-md border border-primary/40 bg-primary/10">
               <KeyRound className="h-5 w-5 text-primary" />
             </div>
             <div className="leading-none">
@@ -191,7 +191,7 @@ export function HomePage({ page = "dashboard" }) {
               <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Studio tools</p>
             </div>
           </div>
-          <nav aria-label="Main navigation" className="mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">{workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "bg-primary/10 text-primary shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Icon className="h-3.5 w-3.5"/>{label}</Link>)}</nav>
+          <nav aria-label="Main navigation" className="kf-primary-nav mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">{workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "bg-primary/10 text-primary shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Icon className="h-3.5 w-3.5"/>{label}</Link>)}</nav>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -219,11 +219,11 @@ export function HomePage({ page = "dashboard" }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border/80 bg-card/75 p-1 shadow-sm xl:hidden">{workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Icon className="h-3.5 w-3.5"/>{label}</Link>)}</nav>
+      <main className="kf-main mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        <nav aria-label="Workspace navigation" className="kf-mobile-nav mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border/80 bg-card/75 p-1 shadow-sm xl:hidden">{workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Icon className="h-3.5 w-3.5"/>{label}</Link>)}</nav>
         {page === "dashboard" && (
           <section className="space-y-8">
-            <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card/70 p-6 shadow-sm sm:p-10">
+            <div className="kf-hero relative overflow-hidden rounded-2xl border border-primary/20 bg-card/70 p-6 shadow-sm sm:p-10">
               <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Your music analysis workspace</p>
               <h1 className="mt-3 max-w-2xl font-display text-3xl font-bold tracking-tight sm:text-5xl">Know your track.<br/><span className="text-primary">Own your mix.</span></h1>
@@ -242,7 +242,7 @@ export function HomePage({ page = "dashboard" }) {
                   {to:"/batch",title:"Batch Analysis",desc:"Analyze up to 20 audio files in one workflow and export results as JSON or CSV.",icon:Layers3,tag:"Multi-track"},
                   {to:"/library",title:"Track Library",desc:"Search, save, import and export your analyzed track metadata on this device.",icon:FolderHeart,tag:"Collection"},
                   {to:"/settings",title:"Settings & Privacy",desc:"Choose your theme, manage library preferences and review local storage behavior.",icon:Settings2,tag:"Preferences"},
-                ].map(({to,title,desc,icon:Icon,tag})=><Link key={to} to={to} className="group rounded-xl border border-border/80 bg-card/70 p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex items-center justify-between"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Icon className="h-5 w-5"/></span><span className="text-[10px] uppercase tracking-wider text-muted-foreground">{tag}</span></div><h3 className="mt-4 font-display text-lg font-semibold">{title}</h3><p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">{desc}</p><span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">Open workspace <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"/></span></Link>)}
+                ].map(({to,title,desc,icon:Icon,tag})=><Link key={to} to={to} className="kf-module-card group rounded-xl border border-border/80 bg-card/70 p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex items-center justify-between"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Icon className="h-5 w-5"/></span><span className="text-[10px] uppercase tracking-wider text-muted-foreground">{tag}</span></div><h3 className="mt-4 font-display text-lg font-semibold">{title}</h3><p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">{desc}</p><span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">Open workspace <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"/></span></Link>)}
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-3"><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">Private by design</p><p className="mt-1 font-semibold">100% in-browser analysis</p></div><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">Supported workflows</p><p className="mt-1 font-semibold">Single track + batch analysis</p></div><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">For DJs & producers</p><p className="mt-1 font-semibold">Key, Camelot, BPM & harmonic mix</p></div></div>
