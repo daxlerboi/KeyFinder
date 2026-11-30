@@ -143,18 +143,30 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
     }
   }
   async function analyzeBatch(files) {
-    const selected = Array.from(files || []).filter((f) => f.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(f.name)).slice(0,20);
-    if (!selected.length) { setLibraryNotice("Choose at least one supported audio file."); return; }
-    setBatchBusy(true); setBatch([]); const rows = [];
-    for (let i=0;i<selected.length;i++) {
-      setBatchProgress("Analyzing " + (i+1) + " of " + selected.length + ": " + selected[i].name);
-      try {
-        const result = await analyzeAudioFile(selected[i]);
-        rows.push({name:selected[i].name, key:result.keyName, camelot:result.camelot.code, bpm:result.bpm, confidence:result.confidence, duration:result.duration});
-      } catch (error) { rows.push({name:selected[i].name, error:error.message}); }
-      setBatch([...rows]);
+    const picked = Array.from(files || []);
+    const selected = picked.filter((f) => f && ((f.type || "").startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(f.name || "")));
+    const skipped = picked.length - selected.length;
+    if (!selected.length) { setLibraryNotice("No supported audio files were selected. Choose MP3, WAV, OGG, M4A, FLAC, AAC or WEBM files."); return; }
+    setLibraryNotice(skipped ? "Skipped " + skipped + " unsupported file(s)." : "");
+    setBatchBusy(true);
+    setBatch([]);
+    const rows = [];
+    try {
+      for (let i = 0; i < selected.length; i++) {
+        setBatchProgress("Analyzing " + (i + 1) + " of " + selected.length + ": " + selected[i].name);
+        try {
+          const result = await analyzeAudioFile(selected[i]);
+          rows.push({name:selected[i].name, key:result.keyName, camelot:result.camelot.code, bpm:result.bpm, confidence:result.confidence, duration:result.duration});
+        } catch (error) {
+          rows.push({name:selected[i].name, error:error.message || "Analysis failed."});
+        }
+        setBatch([...rows]);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    } finally {
+      setBatchBusy(false);
+      setBatchProgress("Finished " + rows.length + " of " + selected.length + " selected file(s).");
     }
-    setBatchBusy(false); setBatchProgress("");
   }
   function saveBatchToLibrary() {
     const validRows = batch.filter((row) => !row.error);
@@ -227,13 +239,14 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
 
     { (activeTool === "all" || activeTool === "batch-analysis") && (
     <section id="batch-analysis" className="scroll-mt-28 space-y-4">
-      <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Multi-track workflow</p><h2 className="mt-1 font-display text-xl font-semibold">Batch analysis</h2><p className="mt-1 text-xs text-muted-foreground">Independent of the main analyzer · up to 20 tracks</p></div>
-      <Panel title="Batch analysis · up to 20 files" icon={AudioLines}>
-        <p className="mb-3 text-xs text-muted-foreground">Select multiple audio files. Key, Camelot, BPM and confidence are calculated locally, one track at a time.</p>
+      <div className="border-b border-border pb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Multi-track workflow</p><h2 className="mt-1 font-display text-xl font-semibold">Batch analysis</h2><p className="mt-1 text-xs text-muted-foreground">Independent of the main analyzer · all selected tracks</p></div>
+      <Panel title="Batch analysis · all selected files" icon={AudioLines}>
+        <p className="mb-3 text-xs text-muted-foreground">Select multiple audio files. Every supported selected file is processed locally, one at a time to keep memory use manageable.</p>
         <input ref={inputRef} type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" className="hidden" onChange={(e) => {analyzeBatch(e.target.files);e.target.value="";}}/>
         <button type="button" onClick={() => inputRef.current?.click()} disabled={batchBusy} className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-background/60 px-3 py-4 text-sm hover:border-primary/60 disabled:opacity-50">{batchBusy ? <Loader2 className="h-4 w-4 animate-spin"/> : <Plus className="h-4 w-4"/>}{batchBusy ? "Processing batch…" : "Select multiple audio files"}</button>
         {batchProgress && <p aria-live="polite" className="mt-2 truncate text-xs text-primary">{batchProgress}</p>}
-        {batch.length > 0 && <><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-medium">{batch.length} / up to 20 results</p><div className="flex gap-2"><button type="button" onClick={saveBatchToLibrary} disabled={!batch.some((row) => !row.error)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><BookmarkPlus className="h-3.5 w-3.5"/> Save results</button><button type="button" onClick={exportBatch} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><FileJson className="h-3.5 w-3.5"/> JSON</button><button type="button" onClick={exportBatchCsv} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><Download className="h-3.5 w-3.5"/> CSV</button><button type="button" onClick={() => setBatch([])} disabled={batchBusy} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Clear</button></div></div><div className="max-h-72 overflow-auto rounded-lg border border-border"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-secondary text-muted-foreground"><tr><th className="p-2">Track</th><th className="p-2">Key</th><th className="p-2">Camelot</th><th className="p-2">BPM</th><th className="p-2">Confidence</th></tr></thead><tbody>{batch.map((row,i) => <tr key={row.name + i} className="border-t border-border"><td className="max-w-[180px] truncate p-2">{row.name}</td><td className="p-2">{row.error ? "Error" : row.key}</td><td className="p-2 font-mono text-primary">{row.camelot || "—"}</td><td className="p-2">{row.bpm || "—"}</td><td className="p-2">{row.confidence == null ? "—" : row.confidence + "%"}</td></tr>)}</tbody></table></div></>}
+        {libraryNotice && <p role="status" className="mt-2 text-xs text-primary">{libraryNotice}</p>}
+        {batch.length > 0 && <><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-medium">{batch.length} results</p><div className="flex gap-2"><button type="button" onClick={saveBatchToLibrary} disabled={!batch.some((row) => !row.error)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><BookmarkPlus className="h-3.5 w-3.5"/> Save results</button><button type="button" onClick={exportBatch} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><FileJson className="h-3.5 w-3.5"/> JSON</button><button type="button" onClick={exportBatchCsv} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><Download className="h-3.5 w-3.5"/> CSV</button><button type="button" onClick={() => setBatch([])} disabled={batchBusy} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Clear</button></div></div><div className="max-h-72 overflow-auto rounded-lg border border-border"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-secondary text-muted-foreground"><tr><th className="p-2">Track</th><th className="p-2">Key</th><th className="p-2">Camelot</th><th className="p-2">BPM</th><th className="p-2">Confidence</th></tr></thead><tbody>{batch.map((row,i) => <tr key={row.name + i} className="border-t border-border"><td className="max-w-[180px] truncate p-2">{row.name}</td><td className="p-2">{row.error ? "Error" : row.key}</td><td className="p-2 font-mono text-primary">{row.camelot || "—"}</td><td className="p-2">{row.bpm || "—"}</td><td className="p-2">{row.confidence == null ? "—" : row.confidence + "%"}</td></tr>)}</tbody></table></div></>}
       </Panel>
     </section>
 

@@ -1,92 +1,138 @@
-import { useEffect, useMemo, useState } from "react";
-import { AudioWaveform, Bookmark, CirclePlay, Grid3X3, Repeat, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Bookmark, CirclePlay, Repeat, RotateCcw, Upload, Play, Pause } from "lucide-react";
+import { analyzeAudioFile } from "@/lib/audioAnalysis";
 
 const CUE_LABELS = ["A", "B", "C", "D"];
 const storageKey = (name) => "keyfinder-cues-" + String(name || "untitled").toLowerCase();
 
 export function WaveformStudio({ analysis, fileName }) {
-  const bpm = Number(analysis?.bpm) || 0;
-  const duration = Number(analysis?.duration) || 0;
+  const [activeAnalysis, setActiveAnalysis] = useState(analysis || null);
+  const [activeName, setActiveName] = useState(fileName || "");
+  const [audioUrl, setAudioUrl] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [offset, setOffset] = useState(0);
   const [cues, setCues] = useState([null, null, null, null]);
+  const [cuesLoadedFor, setCuesLoadedFor] = useState(null);
   const [loop, setLoop] = useState(null);
   const [now, setNow] = useState(0);
+  const [durationFromAudio, setDurationFromAudio] = useState(0);
   const [audioReady, setAudioReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [loopBeats, setLoopBeats] = useState(16);
+  const audioRef = useRef(null);
+  const bpm = Number(activeAnalysis?.bpm) || 0;
+  const duration = Number(activeAnalysis?.duration) || durationFromAudio || 0;
+
+  useEffect(() => { setActiveAnalysis(analysis || null); }, [analysis]);
+  useEffect(() => { if (!activeName && fileName) setActiveName(fileName); }, [fileName, activeName]);
+  useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey(fileName)) || "null");
-      setCues(Array.isArray(saved?.cues) ? saved.cues.slice(0, 4) : [null, null, null, null]);
+      const saved = JSON.parse(localStorage.getItem(storageKey(activeName)) || "null");
+      setCues(Array.isArray(saved?.cues) ? [...saved.cues, null, null, null, null].slice(0, 4) : [null, null, null, null]);
       setOffset(Number.isFinite(saved?.offset) ? saved.offset : 0);
     } catch { setCues([null, null, null, null]); setOffset(0); }
     setLoop(null);
-  }, [fileName]);
+    setCuesLoadedFor(activeName);
+  }, [activeName]);
 
   useEffect(() => {
-    const audio = document.querySelector("audio");
-    if (!audio) return;
-    const update = () => { setNow(audio.currentTime || 0); setAudioReady(Boolean(audio.src && audio.readyState >= 1)); };
-    const onMeta = () => { setAudioReady(true); update(); };
-    audio.addEventListener("timeupdate", update);
+    const audio = audioRef.current;
+    if (!audio || !audioUrl) { setAudioReady(false); setPlaying(false); return; }
+    const update = () => { setNow(audio.currentTime || 0); setPlaying(!audio.paused); };
+    const onMeta = () => { setAudioReady(true); setDurationFromAudio(audio.duration || 0); update(); };
+    const onPlay = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    const onEnded = () => setPlaying(false);
     audio.addEventListener("loadedmetadata", onMeta);
-    update();
+    audio.addEventListener("timeupdate", update);
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("ended", onEnded);
+    if (audio.readyState >= 1) onMeta();
     return () => {
-      audio.removeEventListener("timeupdate", update);
       audio.removeEventListener("loadedmetadata", onMeta);
-      audio.loop = false;
+      audio.removeEventListener("timeupdate", update);
+      audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("ended", onEnded);
     };
-  }, []);
+  }, [audioUrl]);
 
   useEffect(() => {
-    try { localStorage.setItem(storageKey(fileName), JSON.stringify({ cues, offset })); } catch { /* storage is optional */ }
-  }, [cues, offset, fileName]);
+    if (cuesLoadedFor !== activeName) return;
+    try { localStorage.setItem(storageKey(activeName), JSON.stringify({ cues, offset })); } catch { /* storage is optional */ }
+  }, [cues, offset, activeName, cuesLoadedFor]);
 
   const beatSeconds = bpm > 0 ? 60 / bpm : 0;
-  const barSeconds = beatSeconds * 4;
   const grid = useMemo(() => {
     if (!beatSeconds || !duration) return [];
-    const first = Math.max(0, offset);
-    const count = Math.min(500, Math.ceil((duration - first) / beatSeconds));
-    return Array.from({ length: Math.max(0, count) }, (_, i) => first + i * beatSeconds);
+    const count = Math.min(1000, Math.ceil((duration - Math.max(0, offset)) / beatSeconds));
+    return Array.from({ length: Math.max(0, count) }, (_, i) => Math.max(0, offset) + i * beatSeconds);
   }, [beatSeconds, duration, offset]);
 
-  function audioElement() { return document.querySelector("audio"); }
   function seek(time) {
-    const audio = audioElement();
-    if (!audio || !audioReady) return;
-    audio.currentTime = Math.max(0, Math.min(duration, time));
+    const audio = audioRef.current;
+    if (!audio || !audioReady || !Number.isFinite(time)) return;
+    audio.currentTime = Math.max(0, Math.min(duration || audio.duration || 0, time));
     setNow(audio.currentTime);
   }
   function setCue(index) {
     if (!audioReady) return;
     setCues((old) => old.map((value, i) => i === index ? now : value));
   }
+  function togglePlay() {
+    const audio = audioRef.current;
+    if (!audio || !audioReady) return;
+    if (audio.paused) audio.play().catch((err) => setError(err.message || "Playback could not start."));
+    else audio.pause();
+  }
   function toggleLoop() {
-    const audio = audioElement();
+    const audio = audioRef.current;
     if (!audio || !audioReady || !beatSeconds) return;
-    if (loop) {
-      setLoop(null);
-      audio.loop = false;
-      return;
-    }
+    if (loop) { setLoop(null); return; }
     const start = now;
-    const end = Math.min(duration, start + beatSeconds * loopBeats);
+    const end = Math.min(duration || audio.duration, start + beatSeconds * loopBeats);
     if (end <= start) return;
     setLoop({ start, end });
-    audio.loop = false;
   }
 
   useEffect(() => {
-    if (!loop) return;
-    const audio = audioElement();
-    if (!audio) return;
+    const audio = audioRef.current;
+    if (!audio || !loop) return;
     const enforceLoop = () => {
-      if (audio.currentTime >= loop.end) audio.currentTime = loop.start;
+      if (audio.currentTime >= loop.end) {
+        audio.currentTime = loop.start;
+        if (audio.paused) audio.play().catch(() => {});
+      }
     };
     audio.addEventListener("timeupdate", enforceLoop);
     return () => audio.removeEventListener("timeupdate", enforceLoop);
-  }, [loop]);
+  }, [loop, audioUrl]);
+
+  async function handleFile(selected) {
+    if (!selected) return;
+    const nextUrl = URL.createObjectURL(selected);
+    setAudioUrl(nextUrl);
+    setActiveName(selected.name);
+    setActiveAnalysis(null);
+    setAudioReady(false);
+    setDurationFromAudio(0);
+    setNow(0);
+    setLoop(null);
+    setError("");
+    setLoading(true);
+    try {
+      const result = await analyzeAudioFile(selected);
+      setActiveAnalysis(result);
+    } catch (err) {
+      setError(err.message || "Could not analyze this audio file.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const fmt = (seconds) => {
     const value = Math.max(0, Number(seconds) || 0);
@@ -97,23 +143,26 @@ export function WaveformStudio({ analysis, fileName }) {
   return <div className="space-y-6">
     <section className="rounded-2xl border border-border/80 bg-card/70 p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Beat analysis workspace</p><h2 className="mt-1 font-display text-xl font-semibold">Beat grid & downbeat guide</h2><p className="mt-1 text-sm text-muted-foreground">An editable beat grid estimated from detected BPM. Set the first-beat offset by ear.</p></div>
-        <span className="rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm">{bpm ? bpm + " BPM" : "BPM unavailable"}</span>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Beat analysis workspace</p><h2 className="mt-1 font-display text-xl font-semibold">Beat grid & downbeat guide</h2><p className="mt-1 text-sm text-muted-foreground">Load the audio directly in this workspace. The BPM grid, cues and loops are then tied to this player.</p></div>
+        <span className="rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm">{bpm ? bpm + " BPM" : loading ? "Analyzing…" : "BPM unavailable"}</span>
       </div>
-      {!audioReady && <p className="mt-4 rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">Re-upload the track in Analyzer to enable cue and loop playback. The saved analysis alone does not contain the audio.</p>}
+      <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium hover:border-primary/50"><Upload className="h-4 w-4 text-primary"/> {loading ? "Analyzing track…" : "Load track for Waveform Studio"}<input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" className="hidden" disabled={loading} onChange={(event) => { handleFile(event.target.files?.[0]); event.target.value = ""; }}/></label>
+      {activeName && <p className="mt-2 truncate text-xs text-muted-foreground">Track: {activeName}</p>}
+      {error && <p role="alert" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">{error}</p>}
+      {audioUrl ? <div className="mt-4 space-y-3"><audio key={audioUrl} ref={audioRef} src={audioUrl} controls preload="metadata" className="w-full"/><div className="flex items-center gap-3"><button type="button" onClick={togglePlay} disabled={!audioReady} className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40">{playing ? <Pause className="h-4 w-4"/> : <Play className="h-4 w-4"/>}{playing ? "Pause" : "Play"}</button><span className="font-mono text-xs text-muted-foreground">{fmt(now)} / {fmt(duration)}</span><input aria-label="Playback position" type="range" min="0" max={Math.max(0, duration)} step="0.01" value={Math.min(now, duration || 0)} onChange={(event) => seek(Number(event.target.value))} disabled={!audioReady || !duration} className="min-w-0 flex-1 accent-primary"/></div></div> : <p className="mt-4 rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">Upload the track you want to prepare. The Analyzer's saved result does not retain the original audio file, so this workspace needs its own local copy.</p>}
       <div className="mt-5 rounded-xl border border-border bg-background/70 p-4">
         <div className="mb-3 flex justify-between text-xs text-muted-foreground"><span>00:00</span><span>{fmt(duration)}</span></div>
         <div className="relative h-20 overflow-hidden rounded-lg bg-secondary/70">
-          {grid.map((time, i) => <div key={i} className={"absolute bottom-0 top-0 w-px " + (i % 4 === 0 ? "bg-primary/80" : "bg-muted-foreground/35")} style={{ left: (time / duration) * 100 + "%" }} title={(i % 4 === 0 ? "Bar " + (Math.floor(i / 4) + 1) : "Beat " + (i + 1)) + " · " + fmt(time)} />)}
-          <div className="absolute bottom-0 top-0 w-0.5 bg-accent" style={{ left: gridPosition + "%" }} />
+          {grid.map((time, i) => <button type="button" key={i} onClick={() => seek(time)} disabled={!audioReady} className={"absolute bottom-0 top-0 w-px p-0 " + (i % 4 === 0 ? "bg-primary/80" : "bg-muted-foreground/35")} style={{ left: (time / duration) * 100 + "%" }} title={(i % 4 === 0 ? "Bar " + (Math.floor(i / 4) + 1) : "Beat " + (i + 1)) + " · " + fmt(time)} />)}
+          <div className="pointer-events-none absolute bottom-0 top-0 w-0.5 bg-accent" style={{ left: gridPosition + "%" }} />
         </div>
         <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-muted-foreground"><span><i className="mr-1 inline-block h-2 w-2 bg-primary"/> Bar start</span><span><i className="mr-1 inline-block h-2 w-2 bg-muted-foreground/50"/> Beat</span><span><i className="mr-1 inline-block h-2 w-2 bg-accent"/> Playhead</span></div>
       </div>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <label className="text-xs text-muted-foreground">First beat offset: {offset.toFixed(2)}s<input type="range" min="0" max={Math.max(0, Math.min(5, duration || 5))} step="0.01" value={offset} onChange={(e) => setOffset(Number(e.target.value))} className="mt-2 w-full accent-primary" /></label>
+        <label className="text-xs text-muted-foreground">First beat offset: {offset.toFixed(2)}s<input type="range" min="0" max={Math.max(0, Math.min(5, duration || 5))} step="0.01" value={Math.min(offset, Math.max(0, Math.min(5, duration || 5)))} onChange={(e) => setOffset(Number(e.target.value))} className="mt-2 w-full accent-primary" /></label>
         <div className="flex flex-wrap items-end gap-2"><button type="button" onClick={() => setOffset(now)} disabled={!audioReady} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50 disabled:opacity-40">Set offset to playhead</button><button type="button" onClick={() => setOffset(0)} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50">Reset offset</button></div>
       </div>
-      <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Grid is a BPM-based estimate, not an audio-transient or verified downbeat detector. Variable-tempo tracks may drift; adjust the offset manually and verify by listening.</p>
+      <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Grid is a BPM-based estimate, not a transient or verified downbeat detector. Variable-tempo tracks may drift; adjust the offset manually and verify by listening.</p>
     </section>
 
     <div className="grid gap-6 lg:grid-cols-2">
