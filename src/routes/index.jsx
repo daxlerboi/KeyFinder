@@ -10,6 +10,7 @@ import { FileSpecs } from "@/components/FileSpecs";
 import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon, AudioWaveform, SlidersHorizontal, Library, Layers3, Settings, ArrowUpRight, FolderHeart, Settings2 } from "lucide-react";
 import { ToolkitPanel } from "@/components/ToolkitPanel";
 import { SpectrumAnalyzer } from "@/components/SpectrumAnalyzer";
+import { WaveformStudio } from "@/components/WaveformStudio";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,8 +47,8 @@ export function HomePage({ page = "dashboard" }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [theme, setTheme] = useState("dark");
-  const workspaceItems = [{label:"Overview",path:"/",icon:KeyRound},{label:"Analyzer",path:"/analyzer",icon:AudioWaveform},{label:"DJ Tools",path:"/dj-tools",icon:SlidersHorizontal},{label:"Batch",path:"/batch",icon:Layers3},{label:"Library",path:"/library",icon:Library},{label:"Settings",path:"/settings",icon:Settings}];
-  const toolId = ({ "dj-tools": "dj-tools", batch: "batch-analysis", library: "library", settings: "settings" })[page];
+  const workspaceItems = [{label:"Overview",path:"/",icon:KeyRound},{label:"Analyzer",path:"/analyzer",icon:AudioWaveform},{label:"DJ Tools",path:"/dj-tools",icon:SlidersHorizontal},{label:"Waveform Studio",path:"/waveform-studio",icon:AudioWaveform},{label:"Batch",path:"/batch",icon:Layers3},{label:"Library",path:"/library",icon:Library},{label:"Settings",path:"/settings",icon:Settings}];
+  const toolId = ({ "dj-tools": "dj-tools", "waveform-studio": "waveform-studio", batch: "batch-analysis", library: "library", settings: "settings" })[page];
 
   const audioRef = useRef(null);
 
@@ -231,6 +232,7 @@ export function HomePage({ page = "dashboard" }) {
                 {[
                   {to:"/analyzer",title:"Key & BPM Analyzer",desc:"Upload a track to detect its musical key, tempo, confidence, waveform, chroma and spectrum.",icon:AudioWaveform,tag:"Core tool"},
                   {to:"/dj-tools",title:"DJ & Harmonic Tools",desc:"Explore the Camelot wheel, compare a second track and calculate tempo or pitch changes.",icon:SlidersHorizontal,tag:"Mix preparation"},
+                  {to:"/waveform-studio",title:"Waveform Studio",desc:"Adjust a BPM-based beat grid, save hot cues and create 4–32 beat playback loops.",icon:AudioWaveform,tag:"Performance prep"},
                   {to:"/batch",title:"Batch Analysis",desc:"Analyze up to 20 audio files in one workflow and export results as JSON or CSV.",icon:Layers3,tag:"Multi-track"},
                   {to:"/library",title:"Track Library",desc:"Search, save, import and export your analyzed track metadata on this device.",icon:FolderHeart,tag:"Collection"},
                   {to:"/settings",title:"Settings & Privacy",desc:"Choose your theme, manage library preferences and review local storage behavior.",icon:Settings2,tag:"Preferences"},
@@ -253,7 +255,7 @@ export function HomePage({ page = "dashboard" }) {
           </section>
         )}
 
-        {toolId && <ToolkitPanel analysis={analysis} file={file || (fileName ? {name:fileName} : null)} theme={theme} onThemeToggle={toggleTheme} activeTool={toolId}/>}
+        {page === "waveform-studio" ? <section className="space-y-6"><div><p className="text-xs uppercase tracking-[0.18em] text-primary">Performance preparation</p><h1 className="mt-1 font-display text-2xl font-semibold">Waveform Studio</h1><p className="mt-1 text-sm text-muted-foreground">Beat grid adjustment, hot cues and tempo-based loops.</p></div>{isReady ? <WaveformStudio analysis={analysis} fileName={fileName}/> : <div className="rounded-xl border border-border bg-card/60 p-6"><h2 className="font-semibold">Analyze a track first</h2><p className="mt-1 text-sm text-muted-foreground">Load a track in the Analyzer to use its BPM and duration here.</p><Link to="/analyzer" className="mt-4 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Open Analyzer</Link></div>}</section> : toolId && <ToolkitPanel analysis={analysis} file={file || (fileName ? {name:fileName} : null)} theme={theme} onThemeToggle={toggleTheme} activeTool={toolId}/>}
         <footer className="mt-12 text-center text-xs text-muted-foreground">
           KeyFinder runs entirely on your device using the Web Audio API. No files leave your browser.
         </footer>
