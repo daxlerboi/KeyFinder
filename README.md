@@ -62,7 +62,10 @@ These tools appear after a successful track analysis.
 | Two-track harmonic comparison | Analyzes a second audio file and compares its Camelot relationship and BPM difference with the current track. |
 | Batch analysis | Analyzes up to 20 selected audio files sequentially and displays key, Camelot, BPM, confidence and duration where available. |
 | Local track library | Saves analysis metadata in this browser, supports searching and removing entries, and exports the library as JSON. |
-| Tempo reference calculator | Lets you edit a BPM reference and view half-time, original-time and double-time values. |\n| Waveform Studio | Provides an editable BPM-based beat/bar guide, four locally saved hot cues and 4/8/16/32-beat playback loops. The beat grid is an estimate and supports manual offset adjustment. |\n| Audio Lab | Provides a dedicated view for the averaged spectrum, sample peak, RMS, crest factor, spectral centroid and relative low/mid/high band magnitudes. Measurements are clearly distinguished from LUFS and true peak. |\n| Mix Planner | Ranks tracks already saved in the local library using Camelot distance and BPM difference, with optional half/double-time matching. It does not assess phrase or energy compatibility. |
+| Tempo reference calculator | Lets you edit a BPM reference and view half-time, original-time and double-time values. |
+| Waveform Studio | Provides an editable BPM-based beat/bar guide, four locally saved hot cues and 4/8/16/32-beat playback loops. The beat grid is an estimate and supports manual offset adjustment. |
+| Audio Lab | Provides a dedicated view for the averaged spectrum, sample peak, RMS, crest factor, spectral centroid and relative low/mid/high band magnitudes. Measurements are clearly distinguished from LUFS and true peak. |
+| Mix Planner | Ranks tracks already saved in the local library using Camelot distance and BPM difference, with optional half/double-time matching. It does not assess phrase or energy compatibility. |
 | Pitch transposition calculator | Calculates a semitone/cents shift and playback-rate ratio from the detected key to a selected target key. |
 | Light and dark themes | Switches between light and dark appearance; the preference is remembered in this browser. |
 | Spectrum and level panel | Shows an averaged relative spectrum plus sample peak, RMS and crest-factor measurements. |
@@ -172,7 +175,10 @@ src/
   lib/
     audioAnalysis.js     # Browser-based audio analysis
   routes/
-    index.jsx            # Main application route\n    waveform-studio.jsx  # Dedicated waveform preparation route\n    audio-lab.jsx        # Dedicated audio diagnostics route\n    mix-planner.jsx      # Library-based DJ set planning route
+    index.jsx            # Main application route
+    waveform-studio.jsx  # Dedicated waveform preparation route
+    audio-lab.jsx        # Dedicated audio diagnostics route
+    mix-planner.jsx      # Library-based DJ set planning route
 ```
 
 ## Accuracy, behavior and limitations
