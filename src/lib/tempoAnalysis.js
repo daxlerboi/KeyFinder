@@ -7,7 +7,7 @@ export function analyzeTempo(mono, sampleRate) {
   if (!mono || mono.length < 2048 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
     return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates: [] };
   }
-  const targetRate = 11025;
+  const targetRate = 22050;
   const hopSamples = Math.max(1, Math.round(sampleRate * 256 / targetRate));
   const envelopeRate = sampleRate / hopSamples;
   const frameCount = Math.floor(mono.length / hopSamples);
