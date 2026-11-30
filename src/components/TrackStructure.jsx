@@ -1,6 +1,11 @@
 import { AudioWaveform, Layers3, Music2 } from "lucide-react";
 import { formatTime } from "@/lib/audioAnalysis";
 
+export function KeyAlternatives({ candidates = [] }) {
+  if (!candidates.length) return null;
+  return <section className="rounded-xl border border-border/80 bg-card/60 p-4"><div className="mb-2 flex items-center gap-2"><Music2 className="h-4 w-4 text-primary"/><h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Other possible keys</h3></div><div className="flex flex-wrap gap-2">{candidates.slice(1, 5).map((item) => <span key={item.keyName} className="rounded-lg border border-border bg-background px-3 py-2 text-xs"><strong>{item.keyName}</strong><span className="ml-2 text-muted-foreground">{item.score.toFixed(2)}</span></span>)}</div><p className="mt-2 text-[10px] text-muted-foreground">Ranked profile matches, not probabilities. Relative keys and modes can be ambiguous in full mixes.</p></section>;
+}
+
 export function ChordTimeline({ segments = [] }) {
   if (!segments.length) return null;
   return <section className="rounded-2xl border border-border/80 bg-card/75 p-4 shadow-sm sm:p-5">
