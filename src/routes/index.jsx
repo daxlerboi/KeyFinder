@@ -178,10 +178,10 @@ export function HomePage({ page = "dashboard" }) {
   const scrubProgress = duration ? currentTime / duration : 0;
 
   return (
-    <div className="min-h-screen bg-background bg-grid">
+    <div className="kf-app-shell min-h-screen bg-background bg-grid">
       {/* Top studio bar */}
-      <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="kf-topbar sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-7">
           <div className="flex shrink-0 items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/40 bg-primary/10">
               <KeyRound className="h-5 w-5 text-primary" />
@@ -191,7 +191,8 @@ export function HomePage({ page = "dashboard" }) {
               <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Studio tools</p>
             </div>
           </div>
-          <nav aria-label="Main navigation" className="mx-4 hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">{workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "bg-primary/10 text-primary shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Icon className="h-3.5 w-3.5"/>{label}</Link>)}</nav>
+          <div className="hidden min-w-0 flex-1 items-center justify-center lg:flex"><div className="kf-header-context"><span className="kf-live-pulse"/>{page === "dashboard" ? "STUDIO OVERVIEW" : page.replaceAll("-"," ").toUpperCase()}<span className="kf-context-separator">/</span><span className="text-muted-foreground">KEYFINDER WORKSPACE</span></div></div>
+
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -219,8 +220,17 @@ export function HomePage({ page = "dashboard" }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        <nav aria-label="Workspace navigation" className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border/80 bg-card/75 p-1 shadow-sm xl:hidden">{workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium transition-all ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Icon className="h-3.5 w-3.5"/>{label}</Link>)}</nav>
+      <div className="kf-workspace-frame mx-auto max-w-[1680px] px-3 py-4 sm:px-5 lg:px-7 lg:py-6">
+        <aside className="kf-sidebar" aria-label="Studio workspaces">
+          <div className="kf-sidebar-label">WORKSPACE</div>
+          {workspaceItems.map(({label,path,icon:Icon}) => <Link key={path} to={path} aria-current={page === (path === "/" ? "dashboard" : path.slice(1)) ? "page" : undefined} className={`kf-sidebar-link ${page === (path === "/" ? "dashboard" : path.slice(1)) ? "is-active" : ""}`}><Icon className="h-4 w-4"/><span>{label}</span>{page === (path === "/" ? "dashboard" : path.slice(1)) && <span className="kf-sidebar-indicator"/>}</Link>)}
+          <div className="kf-sidebar-divider"/>
+          <div className="kf-sidebar-label">SESSION</div>
+          <div className="kf-session-card"><span className={`kf-session-dot ${isReady ? "is-ready" : isLoading ? "is-loading" : ""}`}/><div><strong>{isReady ? "Track analyzed" : isLoading ? "Analyzing audio" : "No active track"}</strong><small>{isReady ? fileName : "Local audio workspace"}</small></div></div>
+          <div className="kf-sidebar-foot">PRIVATE BY DESIGN<br/><span>Audio stays on this device</span></div>
+        </aside>
+        <main className="kf-workspace-main min-w-0 py-2 sm:py-3">
+        {page !== "dashboard" && <div className="kf-page-heading"><div><p className="kf-eyebrow">KEYFINDER STUDIO / {page.replaceAll("-"," ").toUpperCase()}</p><h1>{({analyzer:"Track Analyzer","dj-tools":"DJ Tools","waveform-studio":"Waveform Studio","audio-lab":"Audio Lab","mix-planner":"Mix Planner",batch:"Batch Analysis",library:"Track Library",settings:"Studio Settings"})[page] || "Workspace"}</h1><p>{({analyzer:"Analyze key, tempo, tuning and musical structure.", "dj-tools":"Harmonic compatibility, tempo matching and preparation tools.","waveform-studio":"Fine-tune beat grids, cue points and playback loops.","audio-lab":"Inspect spectrum, dynamics and frequency balance.","mix-planner":"Build harmonic and tempo-aware set transitions.",batch:"Process a selection of tracks and review the results together.",library:"Organize analyzed tracks and keep your DJ metadata searchable.",settings:"Tune analysis preferences and manage local session data."})[page]}</p></div><span className="kf-local-badge"><ShieldCheck className="h-3.5 w-3.5"/> LOCAL PROCESSING</span></div>}
         {page === "dashboard" && (
           <section className="space-y-8">
             <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card/70 p-6 shadow-sm sm:p-10">
@@ -265,7 +275,8 @@ export function HomePage({ page = "dashboard" }) {
         <footer className="mt-12 text-center text-xs text-muted-foreground">
           KeyFinder runs entirely on your device using the Web Audio API. No files leave your browser.
         </footer>
-      </main>
+        </main>
+      </div>
 
       {/* Hidden audio element for playback */}
       <audio ref={audioRef} src={audioUrl || undefined} className="hidden" />
