@@ -3,6 +3,14 @@ import { analyzeAudioFile, NOTE_NAMES } from "@/lib/audioAnalysis";
 import { AudioLines, BookmarkPlus, Check, Download, FileJson, GitCompareArrows, Library, Loader2, Music2, Plus, RotateCcw, Search, Trash2, Upload, Sun, Moon, Settings2, ShieldCheck } from "lucide-react";
 
 const STORAGE_KEY = "keyfinder-library-v1";
+
+function readAnalysisSettings() {
+  const defaults = { minBpm: 70, maxBpm: 190, preferFullTempo: true, phraseBars: 8 };
+  if (typeof window === "undefined") return defaults;
+  try { return { ...defaults, ...JSON.parse(window.localStorage.getItem("keyfinder-analysis-settings") || "{}") }; }
+  catch { return defaults; }
+}
+
 const CAMELOT = {
   major: {0:8,7:9,2:10,9:11,4:12,11:1,6:2,1:3,8:4,3:5,10:6,5:7},
   minor: {9:8,4:9,11:10,6:11,1:12,8:1,3:2,10:3,5:4,0:5,7:6,2:7}
@@ -65,6 +73,7 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
   const [savedNotice, setSavedNotice] = useState(false);
   const [libraryNotice, setLibraryNotice] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(readConfirmDelete);
+  const [analysisSettings, setAnalysisSettings] = useState(readAnalysisSettings);
   const [showImport, setShowImport] = useState(false);
   const inputRef = useRef(null);
   const secondRef = useRef(null);
@@ -273,6 +282,16 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
           <p className="text-sm text-muted-foreground">Choose the workspace theme. Your preference is saved in this browser.</p>
           <div className="mt-4 grid grid-cols-2 gap-3"><button type="button" onClick={() => theme !== "light" && onThemeToggle()} aria-pressed={theme === "light"} className={"flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium " + (theme === "light" ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:border-primary/40")}><Sun className="h-4 w-4"/> Light</button><button type="button" onClick={() => theme !== "dark" && onThemeToggle()} aria-pressed={theme === "dark"} className={"flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium " + (theme === "dark" ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:border-primary/40")}><Moon className="h-4 w-4"/> Dark</button></div>
           <p className="mt-3 text-xs text-muted-foreground">Current theme: {theme === "dark" ? "Dark" : "Light"}</p>
+        </Panel>
+        <Panel title="DJ analysis preferences" icon={AudioLines}>
+          <p className="mb-3 text-sm text-muted-foreground">Set a tempo range to reduce half/double-time ambiguity. These preferences apply to single-track, comparison and batch analysis on this device.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-xs text-muted-foreground">Minimum BPM<input type="number" min="40" max="200" value={analysisSettings.minBpm} onChange={(e) => {const next={...analysisSettings,minBpm:Math.max(40,Math.min(200,Number(e.target.value)||40))};if(next.maxBpm<next.minBpm+10)next.maxBpm=next.minBpm+10;setAnalysisSettings(next);window.localStorage.setItem("keyfinder-analysis-settings",JSON.stringify(next));}} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"/></label>
+            <label className="text-xs text-muted-foreground">Maximum BPM<input type="number" min="50" max="260" value={analysisSettings.maxBpm} onChange={(e) => {const next={...analysisSettings,maxBpm:Math.max(50,Math.min(260,Number(e.target.value)||50))};if(next.maxBpm<next.minBpm+10)next.minBpm=Math.max(40,next.maxBpm-10);setAnalysisSettings(next);window.localStorage.setItem("keyfinder-analysis-settings",JSON.stringify(next));}} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"/></label>
+          </div>
+          <label className="mt-4 flex items-start gap-3 text-sm"><input type="checkbox" checked={analysisSettings.preferFullTempo !== false} onChange={(e) => {const next={...analysisSettings,preferFullTempo:e.target.checked};setAnalysisSettings(next);window.localStorage.setItem("keyfinder-analysis-settings",JSON.stringify(next));}} className="mt-0.5 h-4 w-4 accent-primary"/> <span>Prefer common full-time DJ tempos <span className="block text-xs text-muted-foreground">Turn off to rank tempo candidates without a genre-oriented preference.</span></span></label>
+          <label className="mt-4 block text-xs text-muted-foreground">Phrase guide block size<select value={analysisSettings.phraseBars || 8} onChange={(e) => {const next={...analysisSettings,phraseBars:Number(e.target.value)};setAnalysisSettings(next);window.localStorage.setItem("keyfinder-analysis-settings",JSON.stringify(next));}} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"><option value="8">8 bars</option><option value="16">16 bars</option><option value="32">32 bars</option></select></label>
+          <p className="mt-3 text-[10px] text-muted-foreground">Settings affect future analyses. Re-analyze a track after changing them.</p>
         </Panel>
         <Panel title="Library preferences" icon={Library}>
           <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={confirmDelete} onChange={(e) => {setConfirmDelete(e.target.checked);window.localStorage.setItem("keyfinder-confirm-delete",String(e.target.checked));}} className="h-4 w-4 accent-primary"/> Ask before removing a saved track</label>
