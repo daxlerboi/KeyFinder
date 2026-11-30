@@ -125,7 +125,7 @@ async function computeChroma(mono, sampleRate, onProgress) {
   if (onProgress) onProgress(1);
   const keyTimeline = [];
   for (let index = 0; index < segmentCount; index++) {
-    if (segmentFrameCounts[index] < 24) continue;
+    if (segmentFrameCounts[index] < 128) continue;
     const segmentTotal = segmentChromas[index].reduce((sum, value) => sum + value, 0);
     if (segmentTotal <= 0) continue;
     const detected = detectKey(segmentChromas[index]);
