@@ -26,17 +26,24 @@ export function WaveformStudio({ analysis, fileName }) {
 
   useEffect(() => { setActiveAnalysis(analysis || null); }, [analysis]);
   useEffect(() => { if (!activeName && fileName) setActiveName(fileName); }, [fileName, activeName]);
+  useEffect(() => {
+    if (!Number.isFinite(analysis?.beatOffset)) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey(activeName)) || "null");
+      if (!Number.isFinite(saved?.offset)) setOffset(analysis.beatOffset);
+    } catch { setOffset(analysis.beatOffset); }
+  }, [analysis?.beatOffset]);
   useEffect(() => () => { if (audioUrl) URL.revokeObjectURL(audioUrl); }, [audioUrl]);
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(activeName)) || "null");
       setCues(Array.isArray(saved?.cues) ? [...saved.cues, null, null, null, null].slice(0, 4) : [null, null, null, null]);
-      setOffset(Number.isFinite(saved?.offset) ? saved.offset : (Number.isFinite(activeAnalysis?.beatOffset) ? activeAnalysis.beatOffset : 0));
+      setOffset(Number.isFinite(saved?.offset) ? saved.offset : (Number.isFinite(analysis?.beatOffset) ? analysis.beatOffset : 0));
     } catch { setCues([null, null, null, null]); setOffset(0); }
     setLoop(null);
     setCuesLoadedFor(activeName);
-  }, [activeName, activeAnalysis?.beatOffset]);
+  }, [activeName]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -114,6 +121,11 @@ export function WaveformStudio({ analysis, fileName }) {
 
   async function handleFile(selected) {
     if (!selected) return;
+    let hadSavedOffset = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey(selected.name)) || "null");
+      hadSavedOffset = Number.isFinite(saved?.offset);
+    } catch { hadSavedOffset = false; }
     const nextUrl = URL.createObjectURL(selected);
     setAudioUrl(nextUrl);
     setActiveName(selected.name);
@@ -127,6 +139,7 @@ export function WaveformStudio({ analysis, fileName }) {
     try {
       const result = await analyzeAudioFile(selected);
       setActiveAnalysis(result);
+      if (!hadSavedOffset && Number.isFinite(result.beatOffset)) setOffset(result.beatOffset);
     } catch (err) {
       setError(err.message || "Could not analyze this audio file.");
     } finally {
