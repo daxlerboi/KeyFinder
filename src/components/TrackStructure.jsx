@@ -1,4 +1,4 @@
-import { AudioWaveform, Layers3, Music2 } from "lucide-react";
+import { Layers3, Music2 } from "lucide-react";
 import { formatTime } from "@/lib/audioAnalysis";
 
 export function KeyAlternatives({ candidates = [] }) {
