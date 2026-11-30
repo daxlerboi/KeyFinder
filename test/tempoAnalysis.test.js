@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { analyzeTempo } from "../src/lib/tempoAnalysis.js";
+
+function makePulseTrack(bpm, durationSeconds = 24, sampleRate = 11025) {
+  const samples = new Float32Array(Math.floor(durationSeconds * sampleRate));
+  const interval = sampleRate * 60 / bpm;
+  const beatCount = Math.ceil(durationSeconds * bpm / 60);
+  for (let beat = 0; beat < beatCount; beat++) {
+    const start = Math.round(beat * interval);
+    for (let i = 0; i < 120 && start + i < samples.length; i++) {
+      samples[start + i] = Math.exp(-i / 24);
+    }
+  }
+  return samples;
+}
+
+test("estimates a synthetic 120 BPM pulse train and returns a beat grid", () => {
+  const result = analyzeTempo(makePulseTrack(120), 11025);
+  assert.ok(result.bpm !== null);
+  assert.ok(Math.abs(result.bpm - 120) <= 6, `expected near 120 BPM, got ${result.bpm}`);
+  assert.ok(result.confidence >= 0 && result.confidence <= 100);
+  assert.ok(result.beatTimes.length > 20);
+  assert.ok(result.beatTimes.every((time, index, all) => index === 0 || time > all[index - 1]));
+  assert.ok(result.beatOffset >= 0 && result.beatOffset < 1);
+});
+
+test("returns no tempo for silence", () => {
+  const result = analyzeTempo(new Float32Array(11025 * 5), 11025);
+  assert.equal(result.bpm, null);
+  assert.equal(result.beatTimes.length, 0);
+});
+
+test("handles clips that are too short for reliable tempo analysis", () => {
+  const result = analyzeTempo(new Float32Array(1024), 11025);
+  assert.equal(result.bpm, null);
+  assert.equal(result.confidence, 0);
+});
+
+test("returns alternative tempo candidates when periodic peaks are present", () => {
+  const result = analyzeTempo(makePulseTrack(128), 11025);
+  assert.ok(Array.isArray(result.candidates));
+  assert.ok(result.candidates.length >= 1);
+  assert.ok(result.candidates.length <= 5);
+});
