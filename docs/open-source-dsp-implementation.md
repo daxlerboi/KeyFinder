@@ -35,6 +35,12 @@ This replaces the prior RMS-rise-only onset envelope. It is an independent appro
 - Essentia.js API for the multi-feature tracker: https://mtg.github.io/essentia.js/docs/api/EssentiaExtractor.html
 - aubio source: https://github.com/aubio/aubio/tree/master/src
 
+### Silence boundaries inspired by Mixxx
+
+- Added a separate `detectSilenceBounds` module using a 10 ms scan and the documented -60 dBFS amplitude threshold (0.001).
+- Analysis results expose the first/last audible boundaries plus leading/trailing silence, and Track Details displays the durations.
+- This is a lightweight boundary detector, not a full silence classifier or ReplayGain implementation.
+
 ## High-resolution tonal profile
 
 - Each FFT frame estimates a weighted circular tuning deviation from nearby equal-tempered semitones.
@@ -47,7 +53,7 @@ This replaces the prior RMS-rise-only onset envelope. It is an independent appro
 - True variable-tempo beat-map extraction with local beat-period tracking and manual beat-marker editing.
 - Full Essentia-style multi-feature beat tracking (complex-domain difference, Mel-band flux, beat emphasis and information gain).
 - Full Essentia HPCP and libKeyFinder-style 72-bin chromagram, plus a calibrated silence/no-key confidence classifier.
-- Dedicated pitch tracking and EBU R128 integrated loudness.
+- Dedicated pitch tracking and EBU R128 integrated loudness / ReplayGain.
 - A labelled real-world test corpus. Synthetic pulse tests are regression checks, not an accuracy benchmark.
 
 ## Licensing
