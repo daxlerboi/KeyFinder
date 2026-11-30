@@ -182,6 +182,18 @@ export function analyzeTempo(mono, sampleRate, options = {}) {
     const fullTempoPrior = options.preferFullTempo === false ? 1 : (bpm >= 85 && bpm <= 190 ? 1.12 : 1);
     candidatesRaw.push({ lag, bpm, score: harmonicScore * fullTempoPrior, rawScore: correlations[lag] });
   }
+  // A narrow BPM window may contain no strict local maximum; retain its best lag.
+  if (!candidatesRaw.length) {
+    for (let lag = minLag; lag <= maxLag; lag++) {
+      const bpm = rate * 60 / lag;
+      const harmonicScore = correlations[lag]
+        + 0.5 * (correlations[lag * 2] || 0)
+        + 0.25 * (correlations[lag * 3] || 0)
+        + 0.125 * (correlations[lag * 4] || 0);
+      const fullTempoPrior = options.preferFullTempo === false ? 1 : (bpm >= 85 && bpm <= 190 ? 1.12 : 1);
+      candidatesRaw.push({ lag, bpm, score: harmonicScore * fullTempoPrior, rawScore: correlations[lag] });
+    }
+  }
   if (!candidatesRaw.length) return empty;
   candidatesRaw.sort((a, b) => b.score - a.score);
 
