@@ -80,6 +80,12 @@ async function computeChroma(mono, sampleRate, onProgress) {
   const re = new Float32Array(N);
   const im = new Float32Array(N);
   const chroma = new Array(12).fill(0);
+  const durationSeconds = mono.length / sampleRate;
+  const segmentHopSeconds = 8;
+  const segmentWindowSeconds = 16;
+  const segmentCount = Math.max(1, Math.ceil(durationSeconds / segmentHopSeconds));
+  const segmentChromas = Array.from({ length: segmentCount }, () => new Array(12).fill(0));
+  const segmentFrameCounts = new Array(segmentCount).fill(0);
   const totalFrames = Math.max(1, Math.floor(Math.max(0, mono.length - 1) / hop) + 1);
   const refFreq = 440; // A4 -> pitch class 9 (A)
   const minFreq = 55; // A1
@@ -101,7 +107,15 @@ async function computeChroma(mono, sampleRate, onProgress) {
       const midi = 69 + 12 * Math.log2(freq / refFreq);
       const pc = ((Math.round(midi) % 12) + 12) % 12;
       chroma[pc] += mag;
+      const time = start / sampleRate;
+      const segmentIndex = Math.min(segmentCount - 1, Math.floor(time / segmentHopSeconds));
+      segmentChromas[segmentIndex][pc] += mag;
+      if (segmentIndex > 0) segmentChromas[segmentIndex - 1][pc] += mag;
     }
+    const frameTime = start / sampleRate;
+    const segmentIndex = Math.min(segmentCount - 1, Math.floor(frameTime / segmentHopSeconds));
+    segmentFrameCounts[segmentIndex]++;
+    if (segmentIndex > 0) segmentFrameCounts[segmentIndex - 1]++;
 
     if ((frame & 31) === 0) {
       if (onProgress) onProgress(frame / totalFrames);
@@ -109,7 +123,23 @@ async function computeChroma(mono, sampleRate, onProgress) {
     }
   }
   if (onProgress) onProgress(1);
-  return chroma;
+  const keyTimeline = [];
+  for (let index = 0; index < segmentCount; index++) {
+    if (segmentFrameCounts[index] < 24) continue;
+    const segmentTotal = segmentChromas[index].reduce((sum, value) => sum + value, 0);
+    if (segmentTotal <= 0) continue;
+    const detected = detectKey(segmentChromas[index]);
+    const segmentCamelot = camelotCode(detected.tonic, detected.mode);
+    const start = index * segmentHopSeconds;
+    keyTimeline.push({
+      start,
+      end: Math.min(durationSeconds, start + segmentWindowSeconds),
+      keyName: NOTE_NAMES[detected.tonic] + (detected.mode === "major" ? " Major" : " Minor"),
+      camelot: segmentCamelot.code,
+      confidence: detected.confidence,
+    });
+  }
+  return { chroma, keyTimeline };
 }
 
 function pearson(a, b) {
@@ -319,9 +349,10 @@ export async function analyzeAudioFile(file, { onProgress } = {}) {
   const mono = toMono(audioBuffer);
   if (onProgress) onProgress(0.02);
 
-  const chroma = await computeChroma(mono, audioBuffer.sampleRate, (p) => {
+  const chromaResult = await computeChroma(mono, audioBuffer.sampleRate, (p) => {
     if (onProgress) onProgress(0.02 + p * 0.85);
   });
+  const chroma = chromaResult.chroma;
 
   const total = chroma.reduce((a, b) => a + b, 0);
   if (total <= 0) throw new Error("The audio appears to be silent — no key could be detected.");
@@ -344,6 +375,7 @@ export async function analyzeAudioFile(file, { onProgress } = {}) {
     compatibleKeys: camelotNeighbors(camelot),
     chroma: normalizedChroma,
     chromaRaw: chroma,
+    keyTimeline: chromaResult.keyTimeline,
     bpm,
     beatConfidence: tempo.confidence,
     beatOffset: tempo.beatOffset,
