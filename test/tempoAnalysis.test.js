@@ -48,3 +48,15 @@ test("prefers full-time dance tempos while retaining half-time alternatives", ()
   assert.ok(result.candidates.length >= 1);
   assert.ok(result.candidates.length <= 5);
 });
+
+test("respects the configured BPM analysis range", () => {
+  const result = analyzeTempo(makePulseTrack(120), 11025, { minBpm: 115, maxBpm: 125 });
+  assert.ok(result.bpm >= 115 && result.bpm <= 125, `expected BPM inside configured range, got ${result.bpm}`);
+});
+
+test("returns transient markers for a pulsed signal", () => {
+  const result = analyzeTempo(makePulseTrack(120), 11025);
+  assert.ok(Array.isArray(result.transientTimes));
+  assert.ok(result.transientTimes.length > 5);
+  assert.ok(result.transientTimes.every((time, index, all) => Number.isFinite(time) && (index === 0 || time > all[index - 1])));
+});
