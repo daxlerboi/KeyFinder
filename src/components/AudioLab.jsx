@@ -54,7 +54,7 @@ export function AudioLab({ analysis, fileName: initialFileName = "" }) {
     try {
       const result = await analyzeAudioFile(selected);
       setLocalAnalysis(result);
-      setLiveSpectrum(result.spectrum || []);
+      if (audioRef.current?.paused !== false) setLiveSpectrum(result.spectrum || []);
     } catch (err) {
       setError(err.message || "Could not analyze this audio file.");
     } finally {
