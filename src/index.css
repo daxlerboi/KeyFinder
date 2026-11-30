@@ -56,3 +56,118 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* KeyFinder Pro Studio UI — independent styling informed by open DJ workflows. */
+:root {
+  --background: 225 24% 97%;
+  --card: 0 0% 100%;
+  --primary: 164 82% 34%;
+  --accent: 268 66% 56%;
+  --border: 220 17% 87%;
+  --radius: 1rem;
+}
+.dark {
+  --background: 225 24% 7%;
+  --card: 225 25% 10%;
+  --primary: 162 92% 48%;
+  --accent: 273 76% 66%;
+  --border: 222 20% 19%;
+}
+.kf-app-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 12% 0%, hsl(var(--primary) / .10), transparent 34rem),
+    radial-gradient(ellipse at 92% 14%, hsl(var(--accent) / .08), transparent 32rem),
+    hsl(var(--background));
+}
+.kf-topbar {
+  border-color: hsl(var(--border) / .75);
+  background: hsl(var(--background) / .82);
+  box-shadow: 0 12px 36px -28px hsl(225 35% 4% / .65);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+.kf-topbar-inner { max-width: 1600px; min-height: 4.5rem; }
+.kf-brand-mark {
+  border-radius: 13px !important;
+  background: linear-gradient(145deg, hsl(var(--primary) / .22), hsl(var(--accent) / .12)) !important;
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / .12), 0 8px 24px -14px hsl(var(--primary) / .8);
+}
+.kf-primary-nav {
+  justify-content: flex-end !important;
+  gap: .25rem !important;
+}
+.kf-primary-nav a {
+  border: 1px solid transparent;
+  border-radius: 999px !important;
+  padding: .6rem .8rem !important;
+}
+.kf-primary-nav a[aria-current="page"] {
+  border-color: hsl(var(--primary) / .22);
+  background: linear-gradient(135deg, hsl(var(--primary) / .16), hsl(var(--accent) / .08)) !important;
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / .08), 0 6px 20px -15px hsl(var(--primary) / .9);
+}
+.kf-main { max-width: 1600px !important; padding-top: clamp(1.25rem, 3vw, 2.75rem) !important; }
+.kf-mobile-nav {
+  border-radius: 16px !important;
+  background: hsl(var(--card) / .82) !important;
+  box-shadow: 0 10px 32px -24px hsl(225 35% 4% / .65);
+  scrollbar-width: none;
+}
+.kf-mobile-nav::-webkit-scrollbar { display: none; }
+.kf-hero {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 28px !important;
+  border-color: hsl(var(--primary) / .22) !important;
+  background:
+    radial-gradient(ellipse at 86% 22%, hsl(var(--accent) / .18), transparent 27rem),
+    radial-gradient(ellipse at 5% 100%, hsl(var(--primary) / .13), transparent 28rem),
+    linear-gradient(135deg, hsl(var(--card) / .98), hsl(var(--card) / .78)) !important;
+  box-shadow: 0 28px 70px -52px hsl(225 35% 3% / .9), inset 0 1px 0 hsl(0 0% 100% / .08) !important;
+}
+.kf-module-card {
+  position: relative;
+  min-height: 208px;
+  overflow: hidden;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, hsl(var(--card) / .96), hsl(var(--card) / .72)) !important;
+  box-shadow: 0 14px 38px -32px hsl(225 35% 3% / .75);
+}
+.kf-module-card::after {
+  content: "";
+  position: absolute;
+  inset: auto -25% -75% 35%;
+  height: 170px;
+  border-radius: 50%;
+  background: hsl(var(--primary) / .07);
+  filter: blur(30px);
+  pointer-events: none;
+  transition: transform .25s ease, opacity .25s ease;
+}
+.kf-module-card:hover::after { transform: translateY(-24px); opacity: 1.5; }
+.kf-app-shell section > div > h1,
+.kf-app-shell section h2,
+.kf-app-shell section h3 { text-wrap: balance; }
+.kf-app-shell .rounded-2xl.border,
+.kf-app-shell .rounded-xl.border {
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.kf-app-shell button, .kf-app-shell a { transition-duration: .18s; }
+.kf-app-shell input, .kf-app-shell select, .kf-app-shell textarea {
+  border-radius: 11px;
+}
+.kf-app-shell :focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+@media (min-width: 1280px) {
+  .kf-main { padding-left: 2.5rem !important; padding-right: 2.5rem !important; }
+}
+@media (max-width: 767px) {
+  .kf-hero { min-height: 0; border-radius: 22px !important; }
+  .kf-module-card { min-height: 0; }
+  .kf-main { padding-left: 1rem !important; padding-right: 1rem !important; }
+}
