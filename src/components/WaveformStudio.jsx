@@ -115,7 +115,7 @@ export function WaveformStudio({ analysis, fileName }) {
   async function handleFile(selected) {
     if (!selected) return;
     const nextUrl = URL.createObjectURL(selected);
-    setAudioUrl((old) => { if (old) URL.revokeObjectURL(old); return nextUrl; });
+    setAudioUrl(nextUrl);
     setActiveName(selected.name);
     setActiveAnalysis(null);
     setAudioReady(false);
