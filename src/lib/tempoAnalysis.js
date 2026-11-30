@@ -72,6 +72,13 @@ export function analyzeTempo(mono, sampleRate) {
     return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates };
   }
 
+  const left = correlations[best.lag - 1] || 0;
+  const center = correlations[best.lag] || 0;
+  const right = correlations[best.lag + 1] || 0;
+  const curvature = left - 2 * center + right;
+  const interpolation = curvature < -1e-9 ? Math.max(-0.5, Math.min(0.5, 0.5 * (left - right) / curvature)) : 0;
+  const refinedLag = best.lag + interpolation;
+
   let bestPhase = 0, bestPhaseScore = -Infinity;
   for (let phase = 0; phase < best.lag; phase++) {
     let score = 0;
@@ -80,7 +87,7 @@ export function analyzeTempo(mono, sampleRate) {
   }
   const beatOffset = bestPhase / envelopeRate;
   const duration = mono.length / sampleRate;
-  const beatPeriod = best.lag / envelopeRate;
+  const beatPeriod = refinedLag / envelopeRate;
   const beatTimes = [];
   for (let time = beatOffset; time < duration && beatTimes.length < 10000; time += beatPeriod) {
     beatTimes.push(Math.round(time * 1000) / 1000);
@@ -89,7 +96,7 @@ export function analyzeTempo(mono, sampleRate) {
   const margin = runnerUp ? Math.max(0, best.score - runnerUp.score) : best.score;
   const confidence = Math.round(Math.max(0, Math.min(100, best.score * 65 + margin * 175)));
   return {
-    bpm: Math.round(best.bpm),
+    bpm: Math.round((envelopeRate * 60 / refinedLag) * 10) / 10,
     confidence,
     beatOffset: Math.round(beatOffset * 1000) / 1000,
     beatTimes,
