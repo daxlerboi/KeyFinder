@@ -32,11 +32,11 @@ export function WaveformStudio({ analysis, fileName }) {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(activeName)) || "null");
       setCues(Array.isArray(saved?.cues) ? [...saved.cues, null, null, null, null].slice(0, 4) : [null, null, null, null]);
-      setOffset(Number.isFinite(saved?.offset) ? saved.offset : 0);
+      setOffset(Number.isFinite(saved?.offset) ? saved.offset : (Number.isFinite(activeAnalysis?.beatOffset) ? activeAnalysis.beatOffset : 0));
     } catch { setCues([null, null, null, null]); setOffset(0); }
     setLoop(null);
     setCuesLoadedFor(activeName);
-  }, [activeName]);
+  }, [activeName, activeAnalysis?.beatOffset]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -144,8 +144,12 @@ export function WaveformStudio({ analysis, fileName }) {
     <section className="rounded-2xl border border-border/80 bg-card/70 p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Beat analysis workspace</p><h2 className="mt-1 font-display text-xl font-semibold">Beat grid & downbeat guide</h2><p className="mt-1 text-sm text-muted-foreground">Load the audio directly in this workspace. The BPM grid, cues and loops are then tied to this player.</p></div>
-        <span className="rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm">{bpm ? bpm + " BPM" : loading ? "Analyzing…" : "BPM unavailable"}</span>
+        <div className="rounded-lg border border-border bg-background px-3 py-2 text-right">
+          <p className="font-mono text-sm">{bpm ? bpm + " BPM" : loading ? "Analyzing…" : "BPM unavailable"}</p>
+          {bpm > 0 && <p className="mt-0.5 text-[10px] text-muted-foreground">{Number(activeAnalysis?.beatConfidence) > 0 ? "Tempo confidence " + activeAnalysis.beatConfidence + "%" : "Estimated tempo"}</p>}
+        </div>
       </div>
+      {Array.isArray(activeAnalysis?.bpmCandidates) && activeAnalysis.bpmCandidates.length > 1 && <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground"><span>Alternative tempo candidates:</span>{activeAnalysis.bpmCandidates.slice(1, 4).map((candidate) => <span key={candidate.bpm} className="rounded-md border border-border bg-background px-2 py-1 font-mono">{candidate.bpm} BPM</span>)}</div>}
       <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium hover:border-primary/50"><Upload className="h-4 w-4 text-primary"/> {loading ? "Analyzing track…" : "Load track for Waveform Studio"}<input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" className="hidden" disabled={loading} onChange={(event) => { handleFile(event.target.files?.[0]); event.target.value = ""; }}/></label>
       {activeName && <p className="mt-2 truncate text-xs text-muted-foreground">Track: {activeName}</p>}
       {error && <p role="alert" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">{error}</p>}
