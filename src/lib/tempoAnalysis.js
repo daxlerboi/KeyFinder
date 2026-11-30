@@ -23,7 +23,8 @@ export function analyzeTempo(mono, sampleRate) {
   }
 
   const onset = new Float32Array(frameCount);
-  let onsetPeak = 0;
+  let onsetPeak = rms[0];
+  onset[0] = rms[0];
   for (let i = 1; i < frameCount; i++) {
     onset[i] = Math.max(0, rms[i] - rms[i - 1]);
     if (onset[i] > onsetPeak) onsetPeak = onset[i];
