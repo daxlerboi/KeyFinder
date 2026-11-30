@@ -1,4 +1,5 @@
 import { analyzeTempo } from "./tempoAnalysis";
+import { detectSilenceBounds } from "./silenceAnalysis";
 
 // Fully client-side audio analysis: chroma extraction (FFT), Krumhansl-Schmuckler
 // key detection, Camelot mapping, and beat/BPM estimation via onset autocorrelation.
@@ -496,6 +497,7 @@ export async function analyzeAudioFile(file, { onProgress, settings } = {}) {
     chromaRaw: chroma,
     hpcp: chromaResult.hpcp,
     tuningCents: chromaResult.tuningCents,
+    silence: detectSilenceBounds(mono, audioBuffer.sampleRate),
     keyTimeline: chromaResult.keyTimeline,
     keyCandidates: key.candidates,
     chordTimeline: chromaResult.chordTimeline,
