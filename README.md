@@ -49,6 +49,11 @@ The application is designed to keep the core audio workflow on your device. It d
 - **Waveform and playback:** view the track waveform and play or seek through the selected audio.
 - **Chroma visualization:** inspect the relative distribution of the 12 pitch classes.
 - **Key over time:** compare overlapping 16-second key estimates across the track to spot possible harmonic changes.
+- **Alternative key candidates:** inspect the next-best major/minor profile matches when the mix is harmonically ambiguous.
+- **Chord progression estimates:** inspect overlapping chroma-template triad estimates as a harmonic guide.
+- **Phrase & energy guide:** view beat-grid-aligned 8-, 16- or 32-bar RMS energy blocks for DJ preparation.
+- **Transient markers:** inspect lightweight onset-like peaks derived from the RMS novelty envelope.
+- **Configurable BPM range:** constrain tempo analysis and choose whether to prefer common full-time DJ tempo readings.
 - **Frequency spectrum:** inspect an averaged logarithmic frequency-spectrum snapshot from low to high frequencies.
 - **Audio level meters:** view sample peak, RMS and crest factor in dBFS for a quick technical reference (not LUFS).
 - **File information:** review audio duration and available file/analysis details.

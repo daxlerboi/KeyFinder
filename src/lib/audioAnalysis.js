@@ -14,6 +14,68 @@ const MINOR_PROFILE = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.6
 const MAJOR_CAMELOT = { 0: 8, 7: 9, 2: 10, 9: 11, 4: 12, 11: 1, 6: 2, 1: 3, 8: 4, 3: 5, 10: 6, 5: 7 };
 const MINOR_CAMELOT = { 9: 8, 4: 9, 11: 10, 6: 11, 1: 12, 8: 1, 3: 2, 10: 3, 5: 4, 0: 5, 7: 6, 2: 7 };
 
+// Chroma-template chord estimation. These are heuristic labels, not polyphonic transcription.
+function detectChord(chroma) {
+  const rootNames = NOTE_NAMES;
+  const norm = Math.sqrt(chroma.reduce((sum, value) => sum + value * value, 0)) || 1;
+  const templates = [];
+  for (let root = 0; root < 12; root++) {
+    for (const quality of [{ suffix: "", third: 4 }, { suffix: "m", third: 3 }]) {
+      const template = new Array(12).fill(0.08);
+      template[root] = 1;
+      template[(root + quality.third) % 12] = 0.78;
+      template[(root + 7) % 12] = 0.68;
+      const templateNorm = Math.sqrt(template.reduce((sum, value) => sum + value * value, 0));
+      const score = template.reduce((sum, value, index) => sum + value * chroma[index], 0) / (templateNorm * norm);
+      templates.push({ name: rootNames[root] + quality.suffix, root, quality: quality.suffix ? "minor" : "major", score });
+    }
+  }
+  templates.sort((a, b) => b.score - a.score);
+  const top = templates[0];
+  const second = templates[1];
+  return {
+    name: top.score < 0.28 ? "N.C." : top.name,
+    root: top.root,
+    quality: top.quality,
+    confidence: Math.round(Math.max(0, Math.min(100, (top.score - second.score) * 450 + top.score * 30))),
+  };
+}
+
+function readAnalysisSettings() {
+  const defaults = { minBpm: 70, maxBpm: 190, preferFullTempo: true, phraseBars: 8 };
+  if (typeof window === "undefined") return defaults;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("keyfinder-analysis-settings") || "{}");
+    const minBpm = Math.max(40, Math.min(200, Number(saved.minBpm) || defaults.minBpm));
+    const maxBpm = Math.max(minBpm + 10, Math.min(260, Number(saved.maxBpm) || defaults.maxBpm));
+    const phraseBars = [8, 16, 32].includes(Number(saved.phraseBars)) ? Number(saved.phraseBars) : defaults.phraseBars;
+    return { minBpm, maxBpm, preferFullTempo: saved.preferFullTempo !== false, phraseBars };
+  } catch { return defaults; }
+}
+
+function computePhraseGuide(mono, sampleRate, bpm, phraseBars = 8) {
+  if (!Number.isFinite(bpm) || bpm <= 0) return [];
+  const phraseSeconds = phraseBars * 4 * 60 / bpm;
+  if (!Number.isFinite(phraseSeconds) || phraseSeconds <= 0) return [];
+  const duration = mono.length / sampleRate;
+  const phrases = [];
+  for (let start = 0, index = 0; start < duration && index < 256; start += phraseSeconds, index++) {
+    const from = Math.floor(start * sampleRate);
+    const to = Math.min(mono.length, Math.floor((start + phraseSeconds) * sampleRate));
+    if (to <= from) continue;
+    let energy = 0;
+    for (let i = from; i < to; i++) energy += mono[i] * mono[i];
+    const rms = Math.sqrt(energy / (to - from));
+    phrases.push({ index: index + 1, start, end: Math.min(duration, start + phraseSeconds), startBar: index * phraseBars + 1, endBar: (index + 1) * phraseBars, rms });
+  }
+  const maxRms = Math.max(...phrases.map((item) => item.rms), 1e-9);
+  return phrases.map((item) => {
+    const energy = Math.round(item.rms / maxRms * 100);
+    return { ...item, energy, level: energy >= 72 ? "high" : energy >= 38 ? "medium" : "low" };
+  });
+}
+
+
 // Iterative radix-2 Cooley-Tukey FFT. re/im are mutated in place; length must be power of 2.
 function fft(re, im) {
   const n = re.length;
@@ -124,12 +186,14 @@ async function computeChroma(mono, sampleRate, onProgress) {
   }
   if (onProgress) onProgress(1);
   const keyTimeline = [];
+  const chordTimeline = [];
   for (let index = 0; index < segmentCount; index++) {
     if (segmentFrameCounts[index] < 128) continue;
     const segmentTotal = segmentChromas[index].reduce((sum, value) => sum + value, 0);
     if (segmentTotal <= 0) continue;
     const detected = detectKey(segmentChromas[index]);
     const segmentCamelot = camelotCode(detected.tonic, detected.mode);
+    const chord = detectChord(segmentChromas[index]);
     const start = index * segmentHopSeconds;
     keyTimeline.push({
       start,
@@ -137,9 +201,16 @@ async function computeChroma(mono, sampleRate, onProgress) {
       keyName: NOTE_NAMES[detected.tonic] + (detected.mode === "major" ? " Major" : " Minor"),
       camelot: segmentCamelot.code,
       confidence: detected.confidence,
+      alternatives: detected.candidates,
+    });
+    chordTimeline.push({
+      start,
+      end: Math.min(durationSeconds, start + segmentWindowSeconds),
+      chord: chord.name,
+      confidence: chord.confidence,
     });
   }
-  return { chroma, keyTimeline };
+  return { chroma, keyTimeline, chordTimeline };
 }
 
 function pearson(a, b) {
@@ -196,6 +267,10 @@ function detectKey(chroma) {
     mode: top.mode,
     score: top.score,
     confidence,
+    candidates: scores.slice(0, 5).map((item) => ({
+      keyName: NOTE_NAMES[item.tonic] + (item.mode === "major" ? " Major" : " Minor"),
+      score: Math.round(item.score * 1000) / 1000,
+    })),
   };
 }
 
@@ -325,7 +400,7 @@ export function formatTime(seconds) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export async function analyzeAudioFile(file, { onProgress } = {}) {
+export async function analyzeAudioFile(file, { onProgress, settings } = {}) {
   if (!file) throw new Error("No file provided.");
   if (!file.type.startsWith("audio/") && !/\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(file.name)) {
     throw new Error("Please choose an audio file (MP3, WAV, OGG, M4A, FLAC…).");
@@ -358,7 +433,8 @@ export async function analyzeAudioFile(file, { onProgress } = {}) {
 
   const key = detectKey(chroma);
   const camelot = camelotCode(key.tonic, key.mode);
-  const tempo = analyzeTempo(mono, audioBuffer.sampleRate);
+  const analysisSettings = { ...readAnalysisSettings(), ...(settings || {}) };
+  const tempo = analyzeTempo(mono, audioBuffer.sampleRate, analysisSettings);
   const bpm = tempo.bpm;
   const peaks = computePeaks(mono, 600);
   const spectrum = computeSpectrum(mono, audioBuffer.sampleRate);
@@ -375,10 +451,15 @@ export async function analyzeAudioFile(file, { onProgress } = {}) {
     chroma: normalizedChroma,
     chromaRaw: chroma,
     keyTimeline: chromaResult.keyTimeline,
+    keyCandidates: key.candidates,
+    chordTimeline: chromaResult.chordTimeline,
+    phraseGuide: computePhraseGuide(mono, audioBuffer.sampleRate, bpm, analysisSettings.phraseBars),
+    analysisSettings,
     bpm,
     beatConfidence: tempo.confidence,
     beatOffset: tempo.beatOffset,
     beatTimes: tempo.beatTimes,
+    transientTimes: tempo.transientTimes || [],
     bpmCandidates: tempo.candidates,
     peaks,
     spectrum,

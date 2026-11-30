@@ -3,15 +3,15 @@
  * Original bounded implementation using RMS onset strength, autocorrelation
  * and phase alignment. It is not a port of another project's source code.
  */
-export function analyzeTempo(mono, sampleRate) {
+export function analyzeTempo(mono, sampleRate, options = {}) {
   if (!mono || mono.length < 2048 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
-    return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates: [] };
+    return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], transientTimes: [], candidates: [] };
   }
   const targetRate = 22050;
   const hopSamples = Math.max(1, Math.round(sampleRate * 256 / targetRate));
   const envelopeRate = sampleRate / hopSamples;
   const frameCount = Math.floor(mono.length / hopSamples);
-  if (frameCount < 8) return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates: [] };
+  if (frameCount < 8) return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], transientTimes: [], candidates: [] };
 
   const rms = new Float32Array(frameCount);
   for (let frame = 0; frame < frameCount; frame++) {
@@ -29,11 +29,11 @@ export function analyzeTempo(mono, sampleRate) {
     onset[i] = Math.max(0, rms[i] - rms[i - 1]);
     if (onset[i] > onsetPeak) onsetPeak = onset[i];
   }
-  if (onsetPeak <= 1e-8) return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates: [] };
+  if (onsetPeak <= 1e-8) return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], transientTimes: [], candidates: [] };
   for (let i = 0; i < onset.length; i++) onset[i] /= onsetPeak;
 
-  const minBpm = 55;
-  const maxBpm = 220;
+  const minBpm = Math.max(40, Math.min(200, Number(options.minBpm) || 55));
+  const maxBpm = Math.max(minBpm + 10, Math.min(260, Number(options.maxBpm) || 220));
   const minLag = Math.max(2, Math.floor(envelopeRate * 60 / maxBpm));
   const maxLag = Math.min(Math.floor(envelopeRate * 60 / minBpm), Math.floor(frameCount / 2));
   const correlations = new Float32Array(maxLag + 1);
@@ -60,7 +60,7 @@ export function analyzeTempo(mono, sampleRate) {
   }
   // DJ-oriented prior: when the evidence is octave-ambiguous, prefer the
   // common full-tempo range while still returning slower alternatives.
-  const tempoPrior = (bpm) => bpm >= 85 && bpm <= 190 ? 1.8 : 1;
+  const tempoPrior = (bpm) => options.preferFullTempo === false ? 1 : (bpm >= 85 && bpm <= 190 ? 1.8 : 1);
   peaks.sort((a, b) => (b.score * tempoPrior(b.bpm)) - (a.score * tempoPrior(a.bpm)));
 
   const candidates = [];
@@ -73,7 +73,7 @@ export function analyzeTempo(mono, sampleRate) {
   }
   const best = peaks[0];
   if (!best || !Number.isFinite(best.bpm) || best.score <= 0) {
-    return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], candidates };
+    return { bpm: null, confidence: 0, beatOffset: 0, beatTimes: [], transientTimes: [], candidates };
   }
 
   const left = correlations[best.lag - 1] || 0;
@@ -96,6 +96,17 @@ export function analyzeTempo(mono, sampleRate) {
   for (let time = beatOffset; time < duration && beatTimes.length < 10000; time += beatPeriod) {
     beatTimes.push(Math.round(time * 1000) / 1000);
   }
+  const transientTimes = [];
+  const refractoryFrames = Math.max(1, Math.round(envelopeRate * 0.09));
+  for (let i = 2; i < onset.length - 2 && transientTimes.length < 5000; i++) {
+    const localMean = (onset[i - 2] + onset[i - 1] + onset[i + 1] + onset[i + 2]) / 4;
+    if (onset[i] >= onset[i - 1] && onset[i] > onset[i + 1] && onset[i] > 0.18 && onset[i] > localMean * 1.45) {
+      const time = i / envelopeRate;
+      if (!transientTimes.length || (time - transientTimes[transientTimes.length - 1]) * envelopeRate >= refractoryFrames) {
+        transientTimes.push(Math.round(time * 1000) / 1000);
+      }
+    }
+  }
   const runnerUp = peaks.find((peak) => Math.abs(peak.lag - best.lag) > 2);
   const margin = runnerUp ? Math.max(0, best.score - runnerUp.score) : best.score;
   const confidence = Math.round(Math.max(0, Math.min(100, best.score * 65 + margin * 175)));
@@ -104,6 +115,7 @@ export function analyzeTempo(mono, sampleRate) {
     confidence,
     beatOffset: Math.round(beatOffset * 1000) / 1000,
     beatTimes,
+    transientTimes,
     candidates,
   };
 }
