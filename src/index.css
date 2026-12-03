@@ -331,3 +331,32 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Route-level loading states stay visually quiet and layout-stable. */
+.kf-panel-loading {
+  display: flex;
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  background: hsl(var(--card));
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  letter-spacing: .02em;
+}
+.kf-overview-panel {
+  box-shadow: 0 1px 3px hsl(var(--foreground) / .035);
+}
+.kf-overview-panel h1 {
+  letter-spacing: -.035em;
+}
+.kf-module-card p {
+  max-width: 48ch;
+}
+@media (max-width: 640px) {
+  .kf-overview-panel { padding: 18px !important; }
+  .kf-module-card { padding: 14px !important; }
+}
