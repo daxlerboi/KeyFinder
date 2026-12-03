@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { analyzeAudioFile, codeToKey, formatTime } from "@/lib/audioAnalysis";
 import { UploadZone } from "@/components/UploadZone";
 import { KeyHero } from "@/components/KeyHero";
@@ -8,13 +8,13 @@ import { ChromaVisualizer } from "@/components/ChromaVisualizer";
 import { CamelotCard } from "@/components/CamelotCard";
 import { FileSpecs } from "@/components/FileSpecs";
 import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon, AudioWaveform, SlidersHorizontal, Library, Layers3, Settings, ArrowUpRight, FolderHeart, Settings2, Activity, GitCompareArrows } from "lucide-react";
-import { ToolkitPanel } from "@/components/ToolkitPanel";
+const ToolkitPanel = lazy(() => import("@/components/ToolkitPanel").then((module) => ({ default: module.ToolkitPanel })));
 import { SpectrumAnalyzer } from "@/components/SpectrumAnalyzer";
 import { KeyTimeline } from "@/components/KeyTimeline";
 import { KeyAlternatives, ChordTimeline, PhraseEnergyGuide, HpcpProfile } from "@/components/TrackStructure";
-import { WaveformStudio } from "@/components/WaveformStudio";
-import { AudioLab } from "@/components/AudioLab";
-import { MixPlanner } from "@/components/MixPlanner";
+const WaveformStudio = lazy(() => import("@/components/WaveformStudio").then((module) => ({ default: module.WaveformStudio })));
+const AudioLab = lazy(() => import("@/components/AudioLab").then((module) => ({ default: module.AudioLab })));
+const MixPlanner = lazy(() => import("@/components/MixPlanner").then((module) => ({ default: module.MixPlanner })));
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -237,16 +237,15 @@ export function HomePage({ page = "dashboard" }) {
         {page !== "dashboard" && <div className="kf-page-meta"><span className="kf-eyebrow">KEYFINDER STUDIO / {page.replaceAll("-"," ").toUpperCase()}</span><span className="kf-local-badge"><ShieldCheck className="h-3.5 w-3.5"/> LOCAL PROCESSING</span></div>}
         {page === "dashboard" && (
           <section className="space-y-8">
-            <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card/70 p-6 shadow-sm sm:p-10">
-              <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Your music analysis workspace</p>
-              <h1 className="mt-3 max-w-2xl font-display text-3xl font-bold tracking-tight sm:text-5xl">Know your track.<br/><span className="text-primary">Own your mix.</span></h1>
+            <div className="kf-overview-panel rounded-xl border border-border bg-card p-6 sm:p-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">KEYFINDER / STUDIO</p>
+              <h1 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl">Music analysis, ready for the mix.</h1>
               <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">Find musical keys, BPM and harmonic matches, then organize your tracks and prepare cleaner DJ sets — all inside your browser.</p>
               <div className="mt-6 flex flex-wrap gap-3"><Link to="/analyzer" className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"><AudioWaveform className="h-4 w-4"/> Open analyzer <ArrowUpRight className="h-4 w-4"/></Link><Link to="/dj-tools" className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/70 px-5 py-3 text-sm font-medium hover:border-primary/40">Explore DJ tools</Link></div>
               {analysis && <div className="mt-6 inline-flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background/70 px-4 py-3 text-sm"><span className="text-muted-foreground">Last analyzed</span><strong>{fileName || "Your track"}</strong><span className="font-mono text-primary">{analysis.keyName} · {analysis.camelot.code} · {analysis.bpm || "—"} BPM</span></div>}
             </div>
             <div><div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-xs uppercase tracking-[0.18em] text-primary">Studio modules</p><h2 className="mt-1 font-display text-2xl font-semibold">Everything in one place</h2></div><span className="text-xs text-muted-foreground">Choose a workspace to open it</span></div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   {to:"/analyzer",title:"Key & BPM Analyzer",desc:"Upload a track to detect its musical key, tempo, confidence, waveform, chroma and spectrum.",icon:AudioWaveform,tag:"Core tool"},
                   {to:"/dj-tools",title:"DJ & Harmonic Tools",desc:"Explore the Camelot wheel, compare a second track and calculate tempo or pitch changes.",icon:SlidersHorizontal,tag:"Mix preparation"},
@@ -256,7 +255,7 @@ export function HomePage({ page = "dashboard" }) {
                   {to:"/batch",title:"Batch Analysis",desc:"Analyze up to 20 audio files in one workflow and export results as JSON or CSV.",icon:Layers3,tag:"Multi-track"},
                   {to:"/library",title:"Track Library",desc:"Search, save, import and export your analyzed track metadata on this device.",icon:FolderHeart,tag:"Collection"},
                   {to:"/settings",title:"Settings & Privacy",desc:"Choose your theme, manage library preferences and review local storage behavior.",icon:Settings2,tag:"Preferences"},
-                ].map(({to,title,desc,icon:Icon,tag})=><Link key={to} to={to} className="group rounded-xl border border-border/80 bg-card/70 p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"><div className="flex items-center justify-between"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Icon className="h-5 w-5"/></span><span className="text-[10px] uppercase tracking-wider text-muted-foreground">{tag}</span></div><h3 className="mt-4 font-display text-lg font-semibold">{title}</h3><p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">{desc}</p><span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">Open workspace <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"/></span></Link>)}
+                ].map(({to,title,desc,icon:Icon,tag})=><Link key={to} to={to} className="kf-module-card group rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40"><div className="flex items-center justify-between"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary"><Icon className="h-5 w-5"/></span><span className="text-[10px] uppercase tracking-wider text-muted-foreground">{tag}</span></div><h3 className="mt-4 font-display text-lg font-semibold">{title}</h3><p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">{desc}</p><span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">Open workspace <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"/></span></Link>)}
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-3"><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">Private by design</p><p className="mt-1 font-semibold">100% in-browser analysis</p></div><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">Supported workflows</p><p className="mt-1 font-semibold">Single track + batch analysis</p></div><div className="rounded-xl border border-border bg-card/50 p-4"><p className="text-xs text-muted-foreground">For DJs & producers</p><p className="mt-1 font-semibold">Key, Camelot, BPM & harmonic mix</p></div></div>
@@ -275,7 +274,7 @@ export function HomePage({ page = "dashboard" }) {
           </section>
         )}
 
-        {page === "mix-planner" ? <section className="space-y-6"><MixPlanner/></section> : page === "audio-lab" ? <section className="space-y-6"><AudioLab analysis={isReady ? analysis : null} fileName={fileName}/></section> : page === "waveform-studio" ? <section className="space-y-6"><div><p className="text-xs uppercase tracking-[0.18em] text-primary">Performance preparation</p><h1 className="mt-1 font-display text-2xl font-semibold">Waveform Studio</h1><p className="mt-1 text-sm text-muted-foreground">Beat grid adjustment, hot cues and tempo-based loops.</p></div><WaveformStudio analysis={isReady ? analysis : null} fileName={fileName}/></section> : toolId && <ToolkitPanel analysis={analysis} file={file || (fileName ? {name:fileName} : null)} theme={theme} onThemeToggle={toggleTheme} activeTool={toolId}/>}
+        {page === "mix-planner" ? <section className="space-y-6"><Suspense fallback={<div className="kf-panel-loading" role="status">Loading Mix Planner…</div>}><MixPlanner/></Suspense></section> : page === "audio-lab" ? <section className="space-y-6"><Suspense fallback={<div className="kf-panel-loading" role="status">Loading Audio Lab…</div>}><AudioLab analysis={isReady ? analysis : null} fileName={fileName}/></Suspense></section> : page === "waveform-studio" ? <section className="space-y-6"><div><p className="text-xs uppercase tracking-[0.18em] text-primary">Performance preparation</p><h1 className="mt-1 font-display text-2xl font-semibold">Waveform Studio</h1><p className="mt-1 text-sm text-muted-foreground">Beat grid adjustment, hot cues and tempo-based loops.</p></div><Suspense fallback={<div className="kf-panel-loading" role="status">Loading Waveform Studio…</div>}><WaveformStudio analysis={isReady ? analysis : null} fileName={fileName}/></Suspense></section> : toolId && <Suspense fallback={<div className="kf-panel-loading" role="status">Loading workspace…</div>}><ToolkitPanel analysis={analysis} file={file || (fileName ? {name:fileName} : null)} theme={theme} onThemeToggle={toggleTheme} activeTool={toolId}/></Suspense>}
         <footer className="mt-12 text-center text-xs text-muted-foreground">
           KeyFinder runs entirely on your device using the Web Audio API. No files leave your browser.
         </footer>
