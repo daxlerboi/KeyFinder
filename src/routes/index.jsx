@@ -58,6 +58,7 @@ export function HomePage({ page = "dashboard" }) {
   const toolId = ({ "dj-tools": "dj-tools", "waveform-studio": "waveform-studio", "audio-lab": "audio-lab", "mix-planner": "mix-planner", batch: "batch-analysis", library: "library", settings: "settings" })[page];
 
   const audioRef = useRef(null);
+  const analysisRequest = useRef(0);
 
   useEffect(() => {
     const cached = readCachedAnalysis();
@@ -83,6 +84,14 @@ export function HomePage({ page = "dashboard" }) {
   };
 
   const handleFile = useCallback(async (selected) => {
+    if (!selected) return;
+    const requestId = ++analysisRequest.current;
+    if (selected.size > 200 * 1024 * 1024) {
+      setError("This file is larger than the 200 MB browser-analysis limit. Try a shorter or smaller audio file.");
+      setStatus("error");
+      setProgress(0);
+      return;
+    }
     setError(null);
     setAnalysis(null);
     window.localStorage.removeItem("keyfinder-last-analysis");
@@ -99,8 +108,9 @@ export function HomePage({ page = "dashboard" }) {
 
     try {
       const result = await analyzeAudioFile(selected, {
-        onProgress: (p) => setProgress(p),
+        onProgress: (p) => { if (requestId === analysisRequest.current) setProgress(p); },
       });
+      if (requestId !== analysisRequest.current) return;
       setAnalysis(result);
       setFileName(selected.name);
       try {
@@ -109,12 +119,15 @@ export function HomePage({ page = "dashboard" }) {
       } catch { /* Keep the live result even when browser storage is unavailable. */ }
       setStatus("ready");
     } catch (err) {
-      setError(err.message || "Analysis failed.");
-      setStatus("error");
+      if (requestId === analysisRequest.current) {
+        setError(err.message || "Analysis failed.");
+        setStatus("error");
+      }
     }
   }, [audioUrl]);
 
   const reset = useCallback(() => {
+    analysisRequest.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = "";
