@@ -1,17 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { analyzeAudioFile, codeToKey, formatTime } from "@/lib/audioAnalysis";
-import { UploadZone } from "@/components/UploadZone";
-import { KeyHero } from "@/components/KeyHero";
-import { WaveformBar } from "@/components/WaveformBar";
-import { ChromaVisualizer } from "@/components/ChromaVisualizer";
-import { CamelotCard } from "@/components/CamelotCard";
-import { FileSpecs } from "@/components/FileSpecs";
+const UploadZone = lazy(() => import("@/components/UploadZone").then((module) => ({ default: module.UploadZone })));
+const KeyHero = lazy(() => import("@/components/KeyHero").then((module) => ({ default: module.KeyHero })));
+const WaveformBar = lazy(() => import("@/components/WaveformBar").then((module) => ({ default: module.WaveformBar })));
+const ChromaVisualizer = lazy(() => import("@/components/ChromaVisualizer").then((module) => ({ default: module.ChromaVisualizer })));
+const CamelotCard = lazy(() => import("@/components/CamelotCard").then((module) => ({ default: module.CamelotCard })));
+const FileSpecs = lazy(() => import("@/components/FileSpecs").then((module) => ({ default: module.FileSpecs })));
 import { KeyRound, RotateCcw, ShieldCheck, Loader2, Sun, Moon, AudioWaveform, SlidersHorizontal, Library, Layers3, Settings, ArrowUpRight, FolderHeart, Settings2, Activity, GitCompareArrows } from "lucide-react";
 const ToolkitPanel = lazy(() => import("@/components/ToolkitPanel").then((module) => ({ default: module.ToolkitPanel })));
-import { SpectrumAnalyzer } from "@/components/SpectrumAnalyzer";
-import { KeyTimeline } from "@/components/KeyTimeline";
-import { KeyAlternatives, ChordTimeline, PhraseEnergyGuide, HpcpProfile } from "@/components/TrackStructure";
+const SpectrumAnalyzer = lazy(() => import("@/components/SpectrumAnalyzer").then((module) => ({ default: module.SpectrumAnalyzer })));
+const KeyTimeline = lazy(() => import("@/components/KeyTimeline").then((module) => ({ default: module.KeyTimeline })));
+const KeyAlternatives = lazy(() => import("@/components/TrackStructure").then((module) => ({ default: module.KeyAlternatives })));
+const ChordTimeline = lazy(() => import("@/components/TrackStructure").then((module) => ({ default: module.ChordTimeline })));
+const PhraseEnergyGuide = lazy(() => import("@/components/TrackStructure").then((module) => ({ default: module.PhraseEnergyGuide })));
+const HpcpProfile = lazy(() => import("@/components/TrackStructure").then((module) => ({ default: module.HpcpProfile })));
 const WaveformStudio = lazy(() => import("@/components/WaveformStudio").then((module) => ({ default: module.WaveformStudio })));
 const AudioLab = lazy(() => import("@/components/AudioLab").then((module) => ({ default: module.AudioLab })));
 const MixPlanner = lazy(() => import("@/components/MixPlanner").then((module) => ({ default: module.MixPlanner })));
@@ -265,10 +268,10 @@ export function HomePage({ page = "dashboard" }) {
         {page === "analyzer" && (
           <section id="analyzer" className="space-y-6">
             <div><p className="text-xs uppercase tracking-[0.18em] text-primary">Single-track workspace</p><h1 className="mt-1 font-display text-2xl font-semibold">Key & BPM Analyzer</h1><p className="mt-1 text-sm text-muted-foreground">Select an audio file from your device or drag and drop a track here to detect its key, tempo and harmonic information.</p></div>
-            {status === "idle" || status === "error" ? <UploadZone onFile={handleFile} error={error}/> : isLoading ? (
+            {status === "idle" || status === "error" ? <Suspense fallback={<div className="kf-panel-loading" role="status">Loading analyzer…</div>}><UploadZone onFile={handleFile} error={error}/></Suspense> : isLoading ? (
               <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-border bg-card/40 p-10 text-center"><Loader2 className="h-10 w-10 animate-spin text-primary"/><p className="mt-5 font-display text-xl font-semibold">Analyzing audio…</p><p className="mt-1 text-sm text-muted-foreground">{fileName || file?.name}</p><div className="mt-6 h-1.5 w-64 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-all" style={{width:`${Math.round(progress*100)}%`}}/></div><p className="mt-2 font-mono text-xs text-muted-foreground">{Math.round(progress*100)}%</p></div>
             ) : isReady ? (
-              <><KeyHero analysis={analysis} fileName={fileName || file?.name}/><div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.85fr_1fr]"><div className="space-y-6">{audioUrl ? <WaveformBar peaks={analysis.peaks} progress={scrubProgress} isPlaying={isPlaying} currentTime={currentTime} duration={duration || analysis.duration} formatTime={analysis.formatTime} onToggle={togglePlay} onSeek={seek}/> : <div className="rounded-xl border border-border bg-card/50 p-4 text-sm text-muted-foreground">Your previous analysis is restored. Re-upload the audio file to enable waveform playback after refreshing or returning to this page.</div>}<ChromaVisualizer chroma={analysis.chroma}/><HpcpProfile profile={analysis.hpcp} tuningCents={analysis.tuningCents}/><KeyTimeline segments={analysis.keyTimeline}/><KeyAlternatives candidates={analysis.keyCandidates}/><ChordTimeline segments={analysis.chordTimeline}/><PhraseEnergyGuide phrases={analysis.phraseGuide}/><SpectrumAnalyzer spectrum={analysis.spectrum} levels={analysis.levels}/></div><div className="space-y-6"><CamelotCard analysis={analysis}/><FileSpecs analysis={analysis}/></div></div></>
+              <Suspense fallback={<div className="kf-panel-loading" role="status">Preparing analysis results…</div>}><><KeyHero analysis={analysis} fileName={fileName || file?.name}/><div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.85fr_1fr]"><div className="space-y-6">{audioUrl ? <WaveformBar peaks={analysis.peaks} progress={scrubProgress} isPlaying={isPlaying} currentTime={currentTime} duration={duration || analysis.duration} formatTime={analysis.formatTime} onToggle={togglePlay} onSeek={seek}/> : <div className="rounded-xl border border-border bg-card/50 p-4 text-sm text-muted-foreground">Your previous analysis is restored. Re-upload the audio file to enable waveform playback after refreshing or returning to this page.</div>}<ChromaVisualizer chroma={analysis.chroma}/><HpcpProfile profile={analysis.hpcp} tuningCents={analysis.tuningCents}/><KeyTimeline segments={analysis.keyTimeline}/><KeyAlternatives candidates={analysis.keyCandidates}/><ChordTimeline segments={analysis.chordTimeline}/><PhraseEnergyGuide phrases={analysis.phraseGuide}/><SpectrumAnalyzer spectrum={analysis.spectrum} levels={analysis.levels}/></div><div className="space-y-6"><CamelotCard analysis={analysis}/><FileSpecs analysis={analysis}/></div></div></></Suspense>
             ) : null}
             {isReady && <div className="flex flex-wrap gap-3"><Link to="/library" className="rounded-lg border border-border px-4 py-2 text-sm hover:border-primary/40">Save or manage in Library</Link><button type="button" onClick={reset} className="rounded-lg border border-border px-4 py-2 text-sm hover:border-primary/40">Analyze another track</button></div>}
           </section>
