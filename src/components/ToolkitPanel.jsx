@@ -62,10 +62,14 @@ function readLibrary() {
 export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = () => {}, activeTool = "all" }) {
   const [library, setLibrary] = useState(readLibrary);
   const [query, setQuery] = useState("");
+  const [librarySort, setLibrarySort] = useState("name");
+  const [selectedTrackIds, setSelectedTrackIds] = useState([]);
   const [second, setSecond] = useState(null);
   const [secondStatus, setSecondStatus] = useState("idle");
   const [batch, setBatch] = useState([]);
   const [batchBusy, setBatchBusy] = useState(false);
+  const [batchTotal, setBatchTotal] = useState(0);
+  const [batchFilter, setBatchFilter] = useState("all");
   const [manualBpm, setManualBpm] = useState("");
   const [targetKey, setTargetKey] = useState("C Major");
   const [batchProgress, setBatchProgress] = useState("");
@@ -119,9 +123,17 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
     setLibraryNotice("Library cleared.");
   }
   function exportLibrary() {
-    if (!library.length) return;
-    downloadBlob(JSON.stringify(library, null, 2), "application/json", "keyfinder-library.json");
-    setLibraryNotice("Library exported as JSON.");
+    const rows = selectedTrackIds.length ? library.filter((row) => selectedTrackIds.includes(row.id)) : library;
+    if (!rows.length) return;
+    downloadBlob(JSON.stringify(rows, null, 2), "application/json", "keyfinder-library.json");
+    setLibraryNotice("Exported " + rows.length + " track(s) as JSON.");
+  }
+  function removeSelectedTracks() {
+    const rows = library.filter((row) => selectedTrackIds.includes(row.id));
+    if (!rows.length || !window.confirm("Remove " + rows.length + " selected tracks from this browser library?")) return;
+    persistLibrary(library.filter((row) => !selectedTrackIds.includes(row.id)));
+    setSelectedTrackIds([]);
+    setLibraryNotice("Removed " + rows.length + " selected track(s).");
   }
   function importLibrary(selected) {
     if (!selected) return;
@@ -158,6 +170,8 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
     if (!selected.length) { setLibraryNotice("No supported audio files were selected. Choose MP3, WAV, OGG, M4A, FLAC, AAC or WEBM files."); return; }
     setLibraryNotice(skipped ? "Skipped " + skipped + " unsupported file(s)." : "");
     setBatchBusy(true);
+    setBatchTotal(selected.length);
+    setBatchFilter("all");
     setBatch([]);
     const rows = [];
     try {
@@ -196,7 +210,12 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
     const csv = [columns.join(","), ...batch.map((row) => columns.map((column) => quote(row[column])).join(","))].join("\n");
     downloadBlob(csv, "text/csv;charset=utf-8", "keyfinder-batch-analysis.csv");
   }
-  const filteredLibrary = library.filter((x) => [x.name,x.key,x.camelot,x.bpm].join(" ").toLowerCase().includes(query.toLowerCase()));
+  const filteredLibrary = library.filter((x) => [x.name,x.key,x.camelot,x.bpm].join(" ").toLowerCase().includes(query.toLowerCase())).sort((a,b) => {
+    if (librarySort === "bpm") return (Number(a.bpm)||0) - (Number(b.bpm)||0);
+    if (librarySort === "key") return String(a.camelot||"").localeCompare(String(b.camelot||""));
+    if (librarySort === "recent") return String(b.savedAt||"").localeCompare(String(a.savedAt||""));
+    return String(a.name||"").localeCompare(String(b.name||""));
+  });
   const bpm = Number(manualBpm || (analysis?.bpm ?? ""));
   const target = targetKey.match(/^([A-G]#?) (Major|Minor)$/);
   const targetTonic = target ? NOTE_NAMES.indexOf(target[1]) : -1;
@@ -253,9 +272,9 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
         <p className="mb-3 text-xs text-muted-foreground">Select multiple audio files. Every supported selected file is processed locally, one at a time to keep memory use manageable.</p>
         <input ref={inputRef} type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" className="hidden" onChange={(e) => {analyzeBatch(e.target.files);e.target.value="";}}/>
         <button type="button" onClick={() => inputRef.current?.click()} disabled={batchBusy} className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-background/60 px-3 py-4 text-sm hover:border-primary/60 disabled:opacity-50">{batchBusy ? <Loader2 className="h-4 w-4 animate-spin"/> : <Plus className="h-4 w-4"/>}{batchBusy ? "Processing batch…" : "Select multiple audio files"}</button>
-        {batchProgress && <p aria-live="polite" className="mt-2 truncate text-xs text-primary">{batchProgress}</p>}
+        {batchProgress && <div className="mt-3 rounded-lg border border-border bg-background/60 p-3"><div className="flex items-center justify-between gap-3"><p aria-live="polite" className="truncate text-xs font-medium text-foreground">{batchProgress}</p><span className="font-mono text-[10px] text-primary">{batchTotal ? Math.round(batch.length / batchTotal * 100) : 0}%</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary transition-all" style={{width:(batchTotal ? batch.length / batchTotal * 100 : 0)+"%"}}/></div><div className="mt-2 flex flex-wrap gap-3 text-[10px] text-muted-foreground"><span>{batch.filter((row) => !row.error).length} successful</span><span>{batch.filter((row) => row.error).length} failed</span><span>{Math.max(0,batchTotal-batch.length)} remaining</span></div></div>}
         {libraryNotice && <p role="status" className="mt-2 text-xs text-primary">{libraryNotice}</p>}
-        {batch.length > 0 && <><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-medium">{batch.length} results</p><div className="flex gap-2"><button type="button" onClick={saveBatchToLibrary} disabled={!batch.some((row) => !row.error)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><BookmarkPlus className="h-3.5 w-3.5"/> Save results</button><button type="button" onClick={exportBatch} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><FileJson className="h-3.5 w-3.5"/> JSON</button><button type="button" onClick={exportBatchCsv} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><Download className="h-3.5 w-3.5"/> CSV</button><button type="button" onClick={() => setBatch([])} disabled={batchBusy} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Clear</button></div></div><div className="max-h-72 overflow-auto rounded-lg border border-border"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-secondary text-muted-foreground"><tr><th className="p-2">Track</th><th className="p-2">Key</th><th className="p-2">Camelot</th><th className="p-2">BPM</th><th className="p-2">Confidence</th></tr></thead><tbody>{batch.map((row,i) => <tr key={row.name + i} className="border-t border-border"><td className="max-w-[180px] truncate p-2">{row.name}</td><td className="p-2">{row.error ? "Error" : row.key}</td><td className="p-2 font-mono text-primary">{row.camelot || "—"}</td><td className="p-2">{row.bpm || "—"}</td><td className="p-2">{row.confidence == null ? "—" : row.confidence + "%"}</td></tr>)}</tbody></table></div></>}
+        {batch.length > 0 && <><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-medium">{batch.length} / {batchTotal} completed</p><p className="mt-1 text-[10px] text-muted-foreground">Results stay in this browser session until cleared</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={saveBatchToLibrary} disabled={!batch.some((row) => !row.error)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><BookmarkPlus className="h-3.5 w-3.5"/> Save results</button><button type="button" onClick={exportBatch} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><FileJson className="h-3.5 w-3.5"/> JSON</button><button type="button" onClick={exportBatchCsv} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs"><Download className="h-3.5 w-3.5"/> CSV</button><button type="button" onClick={() => setBatch([])} disabled={batchBusy} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Clear</button></div></div><div className="mb-2 flex flex-wrap gap-1.5">{[{id:"all",label:"All results"},{id:"success",label:"Successful"},{id:"failed",label:"Failed"}].map((filter) => <button key={filter.id} type="button" onClick={() => setBatchFilter(filter.id)} aria-pressed={batchFilter === filter.id} className={"rounded-md border px-2.5 py-1.5 text-[10px] " + (batchFilter === filter.id ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground")}>{filter.label}</button>)}</div><div className="max-h-80 overflow-auto rounded-lg border border-border"><table className="w-full min-w-[580px] text-left text-xs"><thead className="sticky top-0 bg-secondary text-muted-foreground"><tr><th className="p-2">Track</th><th className="p-2">Status</th><th className="p-2">Key</th><th className="p-2">Camelot</th><th className="p-2">BPM</th><th className="p-2">Confidence</th></tr></thead><tbody>{batch.filter((row) => batchFilter === "all" || (batchFilter === "failed" ? Boolean(row.error) : !row.error)).map((row,i) => <tr key={row.name + i} className="border-t border-border"><td className="max-w-[180px] truncate p-2">{row.name}</td><td className={"p-2 " + (row.error ? "text-destructive" : "text-primary")}>{row.error ? "Failed" : "Complete"}</td><td className="p-2">{row.error ? row.error : row.key}</td><td className="p-2 font-mono text-primary">{row.camelot || "—"}</td><td className="p-2">{row.bpm || "—"}</td><td className="p-2">{row.confidence == null ? "—" : row.confidence + "%"}</td></tr>)}</tbody></table></div></>}
       </Panel>
     </section>
 
@@ -267,7 +286,27 @@ export function ToolkitPanel({ analysis, file, theme = "dark", onThemeToggle = (
       <Panel title="Local track library" icon={Library}>
         <div className="mb-3 flex flex-wrap items-center gap-2"><div className="relative min-w-[180px] flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tracks, key, Camelot or BPM…" className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-3 text-sm"/></div><button type="button" onClick={exportLibrary} disabled={!library.length} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40"><Download className="h-3.5 w-3.5"/> Export JSON</button><button type="button" onClick={() => importRef.current?.click()} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs"><Upload className="h-3.5 w-3.5"/> Import JSON</button><input ref={importRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => {importLibrary(e.target.files?.[0]);e.target.value="";}}/></div>
         {libraryNotice && <p role="status" className="mb-3 text-xs text-primary">{libraryNotice}</p>}
-        {filteredLibrary.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{library.length ? "No matching tracks." : "No saved tracks yet. Analyze a track and choose Save current track."}</p> : <div className="space-y-2">{filteredLibrary.map((track) => <div key={track.id || track.name} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-medium">{track.name}</p><p className="text-xs text-muted-foreground">{track.key} · {track.duration ? Math.round(track.duration/60) + " min" : "Duration unavailable"}</p></div><div className="flex items-center gap-3"><span className="font-mono text-sm text-primary">{track.camelot}</span><span className="font-mono text-xs text-muted-foreground">{track.bpm || "—"} BPM</span><button type="button" onClick={() => removeTrack(track.id)} aria-label={"Remove " + track.name} className="text-xs text-muted-foreground hover:text-destructive">Remove</button></div></div>)}</div>}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">{filteredLibrary.length} visible · {library.length} saved tracks</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <select aria-label="Sort library" value={librarySort} onChange={(e) => setLibrarySort(e.target.value)} className="rounded-md border border-border bg-background px-3 py-2 text-xs"><option value="name">Sort: Name</option><option value="key">Sort: Camelot key</option><option value="bpm">Sort: BPM</option><option value="recent">Sort: Recently added</option></select>
+            <button type="button" onClick={() => setSelectedTrackIds(filteredLibrary.map((row) => row.id))} disabled={!filteredLibrary.length} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Select visible</button>
+            <button type="button" onClick={() => setSelectedTrackIds([])} disabled={!selectedTrackIds.length} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-40">Clear selection</button>
+            <button type="button" onClick={removeSelectedTracks} disabled={!selectedTrackIds.length} className="rounded-md border border-destructive/35 px-3 py-2 text-xs text-destructive disabled:opacity-40">Remove ({selectedTrackIds.length})</button>
+          </div>
+        </div>
+        {filteredLibrary.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{library.length ? "No matching tracks." : "No saved tracks yet. Analyze a track and choose Save current track."}</p> : <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[650px] text-left text-xs">
+            <thead className="bg-secondary/70 text-[10px] uppercase tracking-wider text-muted-foreground"><tr><th className="w-9 p-3"><span className="sr-only">Select</span></th><th className="p-3">Track</th><th className="p-3">Key</th><th className="p-3">Camelot</th><th className="p-3">Tempo</th><th className="p-3">Length</th><th className="p-3">Confidence</th><th className="p-3 text-right">Action</th></tr></thead>
+            <tbody>{filteredLibrary.map((track) => <tr key={track.id || track.name} className="border-t border-border/70 transition-colors hover:bg-secondary/30">
+              <td className="p-3"><input type="checkbox" aria-label={"Select " + track.name} checked={selectedTrackIds.includes(track.id)} onChange={(e) => setSelectedTrackIds((old) => e.target.checked ? [...old,track.id] : old.filter((id) => id !== track.id))} className="h-3.5 w-3.5 accent-primary"/></td>
+              <td className="max-w-[230px] p-3"><p className="truncate font-semibold text-foreground">{track.name}</p><p className="mt-1 text-[10px] text-muted-foreground">{track.savedAt ? new Date(track.savedAt).toLocaleDateString() : "Imported metadata"}</p></td>
+              <td className="p-3 text-muted-foreground">{track.key || "—"}</td><td className="p-3"><span className="rounded-md border border-primary/20 bg-primary/8 px-2 py-1 font-mono font-semibold text-primary">{track.camelot}</span></td>
+              <td className="p-3 font-mono">{track.bpm ? Number(track.bpm).toFixed(1) : "—"}</td><td className="p-3 text-muted-foreground">{track.duration ? Math.floor(track.duration/60)+":"+String(Math.floor(track.duration%60)).padStart(2,"0") : "—"}</td>
+              <td className="p-3 text-muted-foreground">{track.confidence == null ? "—" : track.confidence+"%"}</td><td className="p-3 text-right"><button type="button" onClick={() => removeTrack(track.id)} aria-label={"Remove " + track.name} className="rounded-md px-2 py-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">Remove</button></td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
         <p className="mt-3 text-[11px] text-muted-foreground">Only track metadata is stored in this browser. Audio files are never copied into the library.</p>
       </Panel>
     </section>
