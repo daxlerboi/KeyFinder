@@ -23,6 +23,7 @@ export function WaveformStudio({ analysis, fileName }) {
   const [waveformZoom, setWaveformZoom] = useState(1);
   const [bpmOverride, setBpmOverride] = useState(null);
   const audioRef = useRef(null);
+  const analysisRequest = useRef(0);
   const bpm = Number(bpmOverride ?? activeAnalysis?.bpm) || 0;
   const duration = Number(activeAnalysis?.duration) || durationFromAudio || 0;
 
@@ -78,9 +79,14 @@ export function WaveformStudio({ analysis, fileName }) {
   const beatSeconds = bpm > 0 ? 60 / bpm : 0;
   const grid = useMemo(() => {
     if (!beatSeconds || !duration) return [];
+    const detected = !bpmOverride && Array.isArray(activeAnalysis?.beatTimes) ? activeAnalysis.beatTimes : null;
+    if (detected?.length) {
+      const correction = offset - (Number(activeAnalysis?.beatOffset) || 0);
+      return detected.map((time) => time + correction).filter((time) => time >= 0 && time <= duration);
+    }
     const count = Math.min(1000, Math.ceil((duration - Math.max(0, offset)) / beatSeconds));
     return Array.from({ length: Math.max(0, count) }, (_, i) => Math.max(0, offset) + i * beatSeconds);
-  }, [beatSeconds, duration, offset]);
+  }, [beatSeconds, duration, offset, activeAnalysis?.beatTimes, activeAnalysis?.beatOffset, bpmOverride]);
 
   function seek(time) {
     const audio = audioRef.current;
@@ -98,7 +104,7 @@ export function WaveformStudio({ analysis, fileName }) {
     if (audio.paused) audio.play().catch((err) => setError(err.message || "Playback could not start."));
     else audio.pause();
   }
-  function toggleLoop() {
+  async function toggleLoop() {
     const audio = audioRef.current;
     if (!audio || !audioReady || !beatSeconds) return;
     if (loop) { setLoop(null); return; }
@@ -106,6 +112,10 @@ export function WaveformStudio({ analysis, fileName }) {
     const end = Math.min(duration || audio.duration, start + beatSeconds * loopBeats);
     if (end <= start) return;
     setLoop({ start, end });
+    if (audio.paused) {
+      try { await audio.play(); }
+      catch (playError) { setLoop(null); setError(playError.message || "Playback could not start."); }
+    }
   }
 
   useEffect(() => {
@@ -123,6 +133,11 @@ export function WaveformStudio({ analysis, fileName }) {
 
   async function handleFile(selected) {
     if (!selected) return;
+    const requestId = ++analysisRequest.current;
+    if (selected.size > 200 * 1024 * 1024) {
+      setError("This file is larger than the 200 MB browser-analysis limit. Try a shorter or smaller audio file.");
+      return;
+    }
     let hadSavedOffset = false;
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(selected.name)) || "null");
@@ -141,12 +156,13 @@ export function WaveformStudio({ analysis, fileName }) {
     setLoading(true);
     try {
       const result = await analyzeAudioFile(selected);
+      if (requestId !== analysisRequest.current) return;
       setActiveAnalysis(result);
       if (!hadSavedOffset && Number.isFinite(result.beatOffset)) setOffset(result.beatOffset);
     } catch (err) {
-      setError(err.message || "Could not analyze this audio file.");
+      if (requestId === analysisRequest.current) setError(err.message || "Could not analyze this audio file.");
     } finally {
-      setLoading(false);
+      if (requestId === analysisRequest.current) setLoading(false);
     }
   }
 
@@ -183,7 +199,7 @@ export function WaveformStudio({ analysis, fileName }) {
       </div>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="text-xs text-muted-foreground">First beat offset: {offset.toFixed(2)}s<input type="range" min="0" max={Math.max(0, Math.min(5, duration || 5))} step="0.01" value={Math.min(offset, Math.max(0, Math.min(5, duration || 5)))} onChange={(e) => setOffset(Number(e.target.value))} className="mt-2 w-full accent-primary" /></label>
-        <div className="flex flex-wrap items-end gap-2"><button type="button" onClick={() => setOffset(now)} disabled={!audioReady} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50 disabled:opacity-40">Set offset to playhead</button><button type="button" onClick={() => setOffset(Math.max(0,offset-.01))} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50">−10 ms</button><button type="button" onClick={() => setOffset(Math.min(5,offset+.01))} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50">+10 ms</button><button type="button" onClick={() => setOffset(0)} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50">Reset</button></div>
+        <div className="flex flex-wrap items-end gap-2"><button type="button" onClick={() => setOffset(now)} disabled={!audioReady} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50 disabled:opacity-40">Set offset to playhead</button><button type="button" onClick={() => setOffset(Math.max(0,offset-.01))} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50">−10 ms</button><button type="button" onClick={() => setOffset(Math.min(Math.max(0, duration),offset+.01))} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50">+10 ms</button><button type="button" onClick={() => setOffset(0)} className="rounded-lg border border-border px-3 py-2 text-xs hover:border-primary/50">Reset</button></div>
       </div>
       <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Grid is a BPM-based estimate, not a transient or verified downbeat detector. Variable-tempo tracks may drift; adjust the offset manually and verify by listening.</p>
     </section>
