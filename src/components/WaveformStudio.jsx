@@ -136,6 +136,7 @@ export function WaveformStudio({ analysis, fileName }) {
     const requestId = ++analysisRequest.current;
     if (selected.size > 200 * 1024 * 1024) {
       setError("This file is larger than the 200 MB browser-analysis limit. Try a shorter or smaller audio file.");
+      setLoading(false);
       return;
     }
     let hadSavedOffset = false;
