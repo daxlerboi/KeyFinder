@@ -183,8 +183,12 @@ export function HomePage({ page = "dashboard" }) {
       <header className="kf-topbar sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-7">
           <div className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/40 bg-primary/10">
-              <KeyRound className="h-5 w-5 text-primary" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#34445a] bg-[#172333] shadow-[0_2px_5px_rgba(10,20,35,0.16)]" aria-label="KeyFinder logo">
+              <svg viewBox="0 0 36 36" className="h-[25px] w-[25px]" fill="none" role="img" aria-hidden="true">
+                <path d="M8 7.5V28.5M8.5 18L21.5 7.5M8.5 18L21.5 28.5" stroke="#F4F7FB" strokeWidth="3.1" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M23 12V24M28 8V28" stroke="#69A9F5" strokeWidth="2.5" strokeLinecap="round"/>
+                <circle cx="28" cy="8" r="1.6" fill="#F4F7FB"/>
+              </svg>
             </div>
             <div className="leading-none">
               <span className="font-display text-lg font-bold tracking-tight">KeyFinder</span>
